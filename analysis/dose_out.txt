@@ -1,0 +1,64 @@
+
+== HC3 step 305 (vs mean of two 0% points) ==
+  mix000     0%  dgap +0.0009 [-0.0005,+0.0023]  dgpt +0.0198  dhuman +0.0207
+  mix000b    0%  dgap -0.0009 [-0.0023,+0.0005]  dgpt -0.0198  dhuman -0.0207
+  mix010    10%  dgap +0.0078 [+0.0059,+0.0100]  dgpt -0.0049  dhuman +0.0029
+  mix025    25%  dgap +0.0040 [+0.0017,+0.0064]  dgpt +0.0139  dhuman +0.0179
+  mix050    50%  dgap +0.0168 [+0.0145,+0.0193]  dgpt -0.0163  dhuman +0.0005
+  mix100   100%  dgap +0.0129 [+0.0107,+0.0151]  dgpt -0.0166  dhuman -0.0037
+   share of 100% effect: mix010:61% mix025:31% mix050:130%
+   fit linear             k=+0.0174 SSE=123.08e-6
+   fit sqrt               k=+0.0158 SSE=63.16e-6
+   fit log1p(10f)/log11   k=+0.0155 SSE=61.85e-6
+   noise 0% a-b dgap +0.0018
+
+== HC3 step 610 (vs mean of two 0% points) ==
+  mix000     0%  dgap -0.0002 [-0.0012,+0.0009]  dgpt +0.0119  dhuman +0.0118
+  mix000b    0%  dgap +0.0002 [-0.0009,+0.0012]  dgpt -0.0119  dhuman -0.0118
+  mix010    10%  dgap +0.0043 [+0.0027,+0.0058]  dgpt +0.0001  dhuman +0.0044
+  mix025    25%  dgap +0.0121 [+0.0103,+0.0138]  dgpt +0.0079  dhuman +0.0199
+  mix050    50%  dgap +0.0120 [+0.0104,+0.0136]  dgpt -0.0157  dhuman -0.0036
+  mix100   100%  dgap +0.0219 [+0.0201,+0.0238]  dgpt -0.0213  dhuman +0.0006
+   share of 100% effect: mix010:19% mix025:55% mix050:55%
+   fit linear             k=+0.0237 SSE=44.72e-6
+   fit sqrt               k=+0.0205 SSE=16.44e-6
+   fit log1p(10f)/log11   k=+0.0201 SSE=17.18e-6
+   noise 0% a-b dgap -0.0003
+
+== M4 step 305 (vs mean of two 0% points) ==
+  mix000     0%  dgap +0.0026 [+0.0016,+0.0036]  dgpt +0.0199  dhuman +0.0224
+  mix000b    0%  dgap -0.0026 [-0.0036,-0.0016]  dgpt -0.0199  dhuman -0.0224
+  mix010    10%  dgap +0.0067 [+0.0054,+0.0081]  dgpt -0.0034  dhuman +0.0033
+  mix025    25%  dgap +0.0139 [+0.0120,+0.0158]  dgpt +0.0031  dhuman +0.0170
+  mix050    50%  dgap +0.0084 [+0.0067,+0.0102]  dgpt -0.0238  dhuman -0.0153
+  mix100   100%  dgap +0.0180 [+0.0164,+0.0195]  dgpt -0.0251  dhuman -0.0071
+   share of 100% effect: mix010:37% mix025:77% mix050:47%
+   fit linear             k=+0.0199 SSE=108.26e-6
+   fit sqrt               k=+0.0179 SSE=43.57e-6
+   fit log1p(10f)/log11   k=+0.0175 SSE=47.28e-6
+   noise 0% a-b dgap +0.0052
+
+== M4 step 610 (vs mean of two 0% points) ==
+  mix000     0%  dgap +0.0010 [+0.0002,+0.0017]  dgpt +0.0102  dhuman +0.0111
+  mix000b    0%  dgap -0.0010 [-0.0017,-0.0002]  dgpt -0.0102  dhuman -0.0111
+  mix010    10%  dgap +0.0072 [+0.0061,+0.0083]  dgpt -0.0030  dhuman +0.0042
+  mix025    25%  dgap +0.0125 [+0.0110,+0.0139]  dgpt +0.0059  dhuman +0.0183
+  mix050    50%  dgap +0.0143 [+0.0128,+0.0157]  dgpt -0.0236  dhuman -0.0094
+  mix100   100%  dgap +0.0196 [+0.0182,+0.0210]  dgpt -0.0246  dhuman -0.0049
+   share of 100% effect: mix010:37% mix025:64% mix050:73%
+   fit linear             k=+0.0231 SSE=88.16e-6
+   fit sqrt               k=+0.0207 SSE=6.19e-6
+   fit log1p(10f)/log11   k=+0.0203 SSE=6.48e-6
+   noise 0% a-b dgap +0.0019
+
+base M4 gap 0.31747622222222227
+== HC3 610 vs mix000 (same 2021 dump) ==
+  mix010 dgap +0.0044 dgpt -0.0118 dhuman -0.0074  log-ratio dgap +0.0123
+  mix025 dgap +0.0123 dgpt -0.0041 dhuman +0.0082  log-ratio dgap +0.0153
+  mix050 dgap +0.0122 dgpt -0.0276 dhuman -0.0154  log-ratio dgap +0.0318
+  mix100 dgap +0.0221 dgpt -0.0333 dhuman -0.0112  log-ratio dgap +0.0459
+== M4 610 vs mix000 (same 2021 dump) ==
+  mix010 dgap +0.0062 dgpt -0.0132 dhuman -0.0070  log-ratio dgap +0.0122
+  mix025 dgap +0.0115 dgpt -0.0043 dhuman +0.0072  log-ratio dgap +0.0136
+  mix050 dgap +0.0133 dgpt -0.0338 dhuman -0.0205  log-ratio dgap +0.0300
+  mix100 dgap +0.0187 dgpt -0.0347 dhuman -0.0160  log-ratio dgap +0.0368

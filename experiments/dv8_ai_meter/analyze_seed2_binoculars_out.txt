@@ -1,0 +1,35 @@
+arms in seed-2 run: ['blindA', 'blindB', 'blindC', 'blindD', 'cal000', 'cal010', 'cal030', 'cal100', 'cal300', 'y2022', 'y2023', 'y2024', 'y2025']
+seeds with full calibration: [0, 1, 2]
+== calibration Δgap (HC3+M4)
+    1% s0 +0.0108 s1 +0.0078 s2 +0.0071  mean +0.0086
+    3% s0 +0.0146 s1 +0.0083 s2 +0.0136  mean +0.0121
+   10% s0 +0.0219 s1 +0.0167 s2 +0.0244  mean +0.0210
+   30% s0 +0.0416 s1 +0.0341 s2 +0.0416  mean +0.0391
+
+== blind test
+  blindC TRUE  2% seeds [1, 2] Δ +0.0103 -> est   1.8% [80%:  0.7, 3.8] per-seed [1.3, 2.5]
+  blindA TRUE  5% seeds [0, 1, 2] Δ +0.0166 -> est   6.0% [80%:  3.7, 8.4] per-seed [5.5, 4.9, 7.7]
+  blindD TRUE 15% seeds [1, 2] Δ +0.0289 -> est  17.5% [80%: 14.1,20.7] per-seed [15.5, 19.6]
+  blindB TRUE 20% seeds [0, 1, 2] Δ +0.0319 -> est  20.7% [80%: 17.5,24.2] per-seed [22.4, 14.1, 26.7]
+
+== web by year (meter)
+  y2022 seeds [0, 1, 2] Δ +0.0038 -> est   0.2% [80%:  0.0, 0.6] per-seed [0.3, 0.0, 0.9]
+  y2023 seeds [0, 1, 2] Δ +0.0104 -> est   1.9% [80%:  0.8, 3.7] per-seed [3.5, 0.3, 3.9]
+  y2024 seeds [0, 1, 2] Δ +0.0200 -> est   9.0% [80%:  6.5,12.0] per-seed [11.8, 3.7, 12.1]
+  y2025 seeds [0, 1, 2] Δ +0.0238 -> est  12.4% [80%:  9.8,15.6] per-seed [9.4, 16.0, 12.1]
+
+== Binoculars: flagged share (score < threshold)
+  hc3    n=1800 low-fpr  53.7% | acc  59.7% | human 7.6%/19.4%  chatgpt 99.9%/99.9%
+  m4     n=1800 low-fpr  38.1% | acc  45.2% | human 0.2%/2.0%  chatgpt 75.9%/88.3%
+  gpt    n=1000 low-fpr  90.7% | acc  94.2%
+  web21  n=2000 low-fpr   0.8% | acc   3.8%
+  web22  n=2000 low-fpr   0.6% | acc   3.7%
+  web23  n=2000 low-fpr   3.9% | acc   7.6%
+  web24  n=2000 low-fpr   6.7% | acc  12.0%
+  web25  n=2000 low-fpr   7.7% | acc  14.1%
+
+== Binoculars estimate of AI share (docs), adjusted: (flag-FPR_web21)/(TPR_gpt-FPR_web21); own T at 1% FPR = 0.8646
+  web22: low-fpr  -0.2% [-0.6,0.2] | acc  -0.1% [-1.1,0.8] | own1%  -0.1% [-0.5,0.3] || meter 0.2% [0.0,0.6]
+  web23: low-fpr   3.5% [2.8,4.2] | acc   4.3% [3.2,5.3] | own1%   3.7% [3.0,4.4] || meter 1.9% [0.8,3.7]
+  web24: low-fpr   6.6% [5.7,7.5] | acc   9.1% [7.9,10.2] | own1%   7.3% [6.5,8.3] || meter 9.0% [6.5,12.0]
+  web25: low-fpr   7.7% [6.8,8.5] | acc  11.3% [10.2,12.5] | own1%   8.6% [7.7,9.5] || meter 12.4% [9.8,15.6]

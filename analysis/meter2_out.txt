@@ -1,0 +1,19 @@
+== calibration Δgap (HC3+M4), per seed and mean
+    1%  s0 +0.0108  s1 +0.0078  mean +0.0093
+    3%  s0 +0.0146  s1 +0.0083  mean +0.0114
+   10%  s0 +0.0219  s1 +0.0167  mean +0.0193
+   30%  s0 +0.0416  s1 +0.0341  mean +0.0378
+
+== blind test (calibration = mean of 2 seeds)
+  blindC TRUE  2%  Δ +0.0092 -> est   1.0% [80%:  0.3, 4.2]  per-seed [1.0]
+  blindA TRUE  5%  Δ +0.0155 -> est   6.2% [80%:  2.9,10.1]  per-seed [6.5, 5.8]
+  blindD TRUE 15%  Δ +0.0271 -> est  17.1% [80%: 12.6,21.3]  per-seed [17.1]
+  blindB TRUE 20%  Δ +0.0295 -> est  19.6% [80%: 15.9,23.8]  per-seed [24.1, 15.6]
+
+== web by year (both seeds)
+  y2022  Δ +0.0017 -> est   0.0% [80%:  0.0, 0.3]  per-seed [0.3, 0.0]
+  y2023  Δ +0.0089 -> est   0.9% [80%:  0.4, 3.4]  per-seed [4.0, 0.3]
+  y2024  Δ +0.0183 -> est   8.9% [80%:  5.5,12.5]  per-seed [13.3, 4.4]
+  y2025 (dv7 seed0 vs own 0%)  Δ +0.0204 -> est 10.9%
+
+== noise check: blindA s0 vs s1 Δ 0.0159 0.0152 | blindB 0.0333 0.0256

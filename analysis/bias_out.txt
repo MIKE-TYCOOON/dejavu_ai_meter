@@ -1,0 +1,28 @@
+
+=== 410M ===
+-- continuous margin mean log(BPB_h/BPB_gpt), and delta vs web21 mean (paired bootstrap)
+   base    0.527  delta +0.030 [+0.025,+0.034]
+   web21a  0.494  delta -0.003 [-0.004,-0.002]
+   web21b  0.501  delta +0.003 [+0.002,+0.004]
+   web25   0.545  delta +0.048 [+0.045,+0.050]
+   synth   0.664  delta +0.167 [+0.161,+0.173]
+-- near-tie pairs (base |dBPB|<0.005), n=123: P(model prefers ChatGPT): web21a 56% ±9 | web21b 47% ±9 | web25 68% ±8 | synth 85% ±6
+-- near-tie pairs (base |dBPB|<0.01), n=123: P(model prefers ChatGPT): web21a 56% ±9 | web21b 46% ±9 | web25 66% ±8 | synth 84% ±7
+   ties on control web21a->web21b: n=137, P(prefers ChatGPT) 52% ±8
+   ties on web21a->web25: n=137, P(prefers ChatGPT) 77% ±7
+   ties on web21b->web25: n=137, P(prefers ChatGPT) 70% ±8
+   ties on web21a->synth: n=137, P(prefers ChatGPT) 93% ±4
+
+=== 1.4B ===
+-- continuous margin mean log(BPB_h/BPB_gpt), and delta vs web21 mean (paired bootstrap)
+   base    0.577  delta +0.037 [+0.033,+0.041]
+   web21a  0.535  delta -0.005 [-0.006,-0.004]
+   web21b  0.545  delta +0.005 [+0.004,+0.006]
+   web25   0.596  delta +0.057 [+0.054,+0.059]
+   synth   0.729  delta +0.189 [+0.184,+0.195]
+-- near-tie pairs (base |dBPB|<0.005), n=114: P(model prefers ChatGPT): web21a 43% ±9 | web21b 46% ±9 | web25 76% ±8 | synth 93% ±5
+-- near-tie pairs (base |dBPB|<0.01), n=114: P(model prefers ChatGPT): web21a 43% ±9 | web21b 45% ±9 | web25 75% ±8 | synth 95% ±4
+   ties on control web21a->web21b: n=120, P(prefers ChatGPT) 57% ±9
+   ties on web21a->web25: n=120, P(prefers ChatGPT) 82% ±7
+   ties on web21b->web25: n=122, P(prefers ChatGPT) 77% ±7
+   ties on web21a->synth: n=120, P(prefers ChatGPT) 96% ±4

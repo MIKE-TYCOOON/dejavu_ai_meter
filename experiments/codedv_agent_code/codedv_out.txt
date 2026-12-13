@@ -1,0 +1,21 @@
+
+=== step 305
+raw           gap c0 -0.0267 c0b -0.0325 ag10 -0.0343 ag30 -0.0314 | noise 0.0058
+   Δgap ag30 -0.0018 [-0.0142,+0.0108]   Δgap ag10 -0.0047 [-0.0161,+0.0055]
+form-adjusted gap c0 +0.0049 c0b -0.0016 ag10 -0.0053 ag30 -0.0041 | noise 0.0065
+   Δgap ag30 -0.0057 [-0.0170,+0.0055]   Δgap ag10 -0.0069 [-0.0168,+0.0029]
+   Δbpb A ag30-c0 -0.0477  ag10-c0 -0.0500
+   Δbpb H ag30-c0 -0.0496  ag10-c0 -0.0547
+   Δbpb O ag30-c0 -0.0087  ag10-c0 -0.0347
+
+=== step 610
+raw           gap c0 -0.0323 c0b -0.0345 ag10 -0.0326 ag30 -0.0365 | noise 0.0022
+   Δgap ag30 -0.0031 [-0.0147,+0.0084]   Δgap ag10 +0.0008 [-0.0078,+0.0094]
+form-adjusted gap c0 -0.0001 c0b -0.0024 ag10 -0.0009 ag30 -0.0064 | noise 0.0023
+   Δgap ag30 -0.0051 [-0.0159,+0.0052]   Δgap ag10 +0.0003 [-0.0078,+0.0089]
+   Δbpb A ag30-c0 -0.0485  ag10-c0 -0.0464
+   Δbpb H ag30-c0 -0.0505  ag10-c0 -0.0441
+   Δbpb O ag30-c0 -0.0061  ag10-c0 -0.0190
+
+form-adj Δgap ag30 by eval-repo agent: claude -0.0067 80 | other (codex/copilot/...) -0.0008 29
+other agents breakdown: ['claude,codex', 'claude,copilot', 'claude,cursor', 'claude,devin', 'codex', 'copilot', 'cursor', 'jules']

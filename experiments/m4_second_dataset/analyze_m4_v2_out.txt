@@ -1,0 +1,28 @@
+
+== M4 step 305: noise b−a Δgap -0.0052 [-0.0072 -0.0032]; level noise human -0.0449 gpt -0.0397
+mix010: Δgap +0.0067 [0.0053 0.0081] | Δhuman +0.0033 | Δgpt -0.0034 | arxiv +0.0084[0.006 0.011] wikihow +0.0061[0.004 0.008] wikipedia +0.0057[0.003 0.008]
+mix025: Δgap +0.0139 [0.0121 0.0158] | Δhuman +0.0170 | Δgpt +0.0031 | arxiv +0.0149[0.013 0.017] wikihow +0.0311[0.028 0.034] wikipedia -0.0042[-0.007 -0.001]
+mix050: Δgap +0.0084 [0.0067 0.0101] | Δhuman -0.0153 | Δgpt -0.0238 | arxiv +0.0079[0.005 0.01 ] wikihow +0.0202[0.017 0.023] wikipedia -0.0028[-0.006 -0.   ]
+mix100: Δgap +0.0180 [0.0164 0.0196] | Δhuman -0.0071 | Δgpt -0.0251 | arxiv +0.0127[0.01  0.015] wikihow +0.0277[0.025 0.031] wikipedia +0.0135[0.011 0.016]
+slope Δgap per 100% web25 (OLS over 6 points): 0.0158  corr 0.82
+
+== M4 step 610: noise b−a Δgap -0.0019 [-0.0034 -0.0005]; level noise human -0.0223 gpt -0.0204
+mix010: Δgap +0.0072 [0.0061 0.0083] | Δhuman +0.0042 | Δgpt -0.0030 | arxiv +0.0051[0.003 0.007] wikihow +0.0103[0.008 0.012] wikipedia +0.0061[0.004 0.008]
+mix025: Δgap +0.0125 [0.011 0.014] | Δhuman +0.0183 | Δgpt +0.0059 | arxiv +0.0129[0.011 0.015] wikihow +0.0121[0.009 0.015] wikipedia +0.0124[0.01  0.015]
+mix050: Δgap +0.0143 [0.0129 0.0157] | Δhuman -0.0094 | Δgpt -0.0236 | arxiv +0.0080[0.006 0.01 ] wikihow +0.0254[0.023 0.028] wikipedia +0.0094[0.007 0.011]
+mix100: Δgap +0.0196 [0.0183 0.0211] | Δhuman -0.0049 | Δgpt -0.0246 | arxiv +0.0141[0.012 0.016] wikihow +0.0231[0.021 0.026] wikipedia +0.0217[0.019 0.024]
+slope Δgap per 100% web25 (OLS over 6 points): 0.0187  corr 0.908
+
+== HC3 step 305: noise b−a Δgap -0.0018 [-0.0047  0.001 ]; level noise human -0.0413 gpt -0.0395
+mix010: Δgap +0.0078 [0.0058 0.0099] | Δhuman +0.0029 | Δgpt -0.0049
+mix025: Δgap +0.0040 [0.0018 0.0062] | Δhuman +0.0179 | Δgpt +0.0139
+mix050: Δgap +0.0168 [0.0144 0.0192] | Δhuman +0.0005 | Δgpt -0.0163
+mix100: Δgap +0.0129 [0.0106 0.0152] | Δhuman -0.0037 | Δgpt -0.0166
+slope Δgap per 100% web25 (OLS over 6 points): 0.0136  corr 0.764
+
+== HC3 step 610: noise b−a Δgap +0.0003 [-0.0018  0.0026]; level noise human -0.0235 gpt -0.0238
+mix010: Δgap +0.0043 [0.0027 0.0059] | Δhuman +0.0044 | Δgpt +0.0001
+mix025: Δgap +0.0121 [0.0104 0.0139] | Δhuman +0.0199 | Δgpt +0.0079
+mix050: Δgap +0.0120 [0.0104 0.0137] | Δhuman -0.0036 | Δgpt -0.0157
+mix100: Δgap +0.0219 [0.0201 0.0237] | Δhuman +0.0006 | Δgpt -0.0213
+slope Δgap per 100% web25 (OLS over 6 points): 0.0211  corr 0.954

@@ -1,0 +1,25 @@
+{0: 13, 1: 12}
+
+== HC3 step 610: effect vs same-seed mix000 ==
+ dgap     mix000b: s0 +0.0003 s1 +0.0046 mean +0.0024 ±0.0021 | mix010: s0 +0.0044 s1 +0.0054 mean +0.0049 ±0.0005 | mix025: s0 +0.0123 s1 +0.0173 mean +0.0148 ±0.0025 | mix050: s0 +0.0122 s1 +0.0137 mean +0.0130 ±0.0008 | mix100: s0 +0.0221 s1 +0.0312 mean +0.0267 ±0.0046
+   fit linear: k=+0.0282 SSE=67.52e-6
+   fit sqrt: k=+0.0242 SSE=37.71e-6
+   blind readout (calib seed0 -> seed1, sqrt curve): true 10/25/50/100 -> est 7/70/44/228; noise point 0%b -> 4.9%
+   blind readout (calib seed1 -> seed0, sqrt curve): true 10/25/50/100 -> est 3/20/19/64; noise point 0%b -> 0.0%
+ logratio mix000b: s0 +0.0164 s1 +0.0010 mean +0.0087 ±0.0077 | mix010: s0 +0.0123 s1 +0.0106 mean +0.0114 ±0.0009 | mix025: s0 +0.0153 s1 +0.0047 mean +0.0100 ±0.0053 | mix050: s0 +0.0318 s1 +0.0277 mean +0.0298 ±0.0020 | mix100: s0 +0.0459 s1 +0.0446 mean +0.0453 ±0.0007
+   fit linear: k=+0.0482 SSE=88.45e-6
+   fit sqrt: k=+0.0405 SSE=131.05e-6
+   blind readout (calib seed0 -> seed1, sqrt curve): true 10/25/50/100 -> est 6/1/41/107; noise point 0%b -> 0.1%
+   blind readout (calib seed1 -> seed0, sqrt curve): true 10/25/50/100 -> est 11/16/71/148; noise point 0%b -> 18.9%
+
+== M4 step 610: effect vs same-seed mix000 ==
+ dgap     mix000b: s0 -0.0019 s1 +0.0047 mean +0.0014 ±0.0033 | mix010: s0 +0.0062 s1 +0.0063 mean +0.0063 ±0.0000 | mix025: s0 +0.0115 s1 +0.0120 mean +0.0117 ±0.0002 | mix050: s0 +0.0133 s1 +0.0162 mean +0.0148 ±0.0015 | mix100: s0 +0.0187 s1 +0.0239 mean +0.0213 ±0.0026
+   fit linear: k=+0.0244 SSE=62.98e-6
+   fit sqrt: k=+0.0214 SSE=1.49e-6
+   blind readout (calib seed0 -> seed1, sqrt curve): true 10/25/50/100 -> est 11/38/70/152; noise point 0%b -> 5.9%
+   blind readout (calib seed1 -> seed0, sqrt curve): true 10/25/50/100 -> est 7/24/32/64; noise point 0%b -> 0.0%
+ logratio mix000b: s0 +0.0072 s1 +0.0059 mean +0.0065 ±0.0007 | mix010: s0 +0.0122 s1 +0.0127 mean +0.0125 ±0.0003 | mix025: s0 +0.0136 s1 +0.0123 mean +0.0129 ±0.0006 | mix050: s0 +0.0300 s1 +0.0312 mean +0.0306 ±0.0006 | mix100: s0 +0.0368 s1 +0.0350 mean +0.0359 ±0.0009
+   fit linear: k=+0.0421 SSE=203.73e-6
+   fit sqrt: k=+0.0367 SSE=52.03e-6
+   blind readout (calib seed0 -> seed1, sqrt curve): true 10/25/50/100 -> est 12/11/70/89; noise point 0%b -> 2.5%
+   blind readout (calib seed1 -> seed0, sqrt curve): true 10/25/50/100 -> est 11/14/68/102; noise point 0%b -> 3.9%

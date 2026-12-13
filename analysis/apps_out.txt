@@ -1,0 +1,40 @@
+
+===== 410M (step 1220) =====
+DETECTOR thr(BPB)=0.6917 calibrated on web21 humans FPR=5%
+  base    AUROC 0.9754 (reddit 0.9963) | FPR(human flagged)   6.4% | TPR  92.7%
+  web21a  AUROC 0.9729 (reddit 0.9964) | FPR(human flagged)   5.2% | TPR  87.4%
+  web21b  AUROC 0.9725 (reddit 0.9961) | FPR(human flagged)   4.8% | TPR  89.3%
+  web25   AUROC 0.9779 (reddit 0.9965) | FPR(human flagged)   5.3% | TPR  91.0%
+  synth   AUROC 0.9852 (reddit 0.9967) | FPR(human flagged)   1.6% | TPR  86.8%
+PREFERENCE proxy: share of questions where human answer has lower BPB than ChatGPT
+  base    P(human preferred)  0.4% [0.1,0.9] | mean log(BPB_h/BPB_gpt) 0.527
+  web21a  P(human preferred)  0.7% [0.2,1.2] | mean log(BPB_h/BPB_gpt) 0.494
+  web21b  P(human preferred)  0.9% [0.3,1.6] | mean log(BPB_h/BPB_gpt) 0.501
+  web25   P(human preferred)  0.9% [0.3,1.4] | mean log(BPB_h/BPB_gpt) 0.545
+  synth   P(human preferred)  0.4% [0.1,0.9] | mean log(BPB_h/BPB_gpt) 0.664
+AUDIT Δgap vs web21 mean:
+  base    +0.0066 [+0.0033,+0.0102]  Δgpt -0.0311 Δhuman -0.0245
+  web21a  -0.0006 [-0.0016,+0.0003]  Δgpt +0.0039 Δhuman +0.0033
+  web21b  +0.0006 [-0.0004,+0.0015]  Δgpt -0.0039 Δhuman -0.0033
+  web25   +0.0298 [+0.0278,+0.0316]  Δgpt -0.0235 Δhuman +0.0063
+  synth   +0.1800 [+0.1726,+0.1875]  Δgpt -0.0040 Δhuman +0.1761
+
+===== 1.4B (step 610) =====
+DETECTOR thr(BPB)=0.5950 calibrated on web21 humans FPR=5%
+  base    AUROC 0.9778 (reddit 0.9962) | FPR(human flagged)   7.1% | TPR  93.6%
+  web21a  AUROC 0.9749 (reddit 0.9963) | FPR(human flagged)   5.2% | TPR  90.6%
+  web21b  AUROC 0.9764 (reddit 0.9963) | FPR(human flagged)   4.8% | TPR  91.0%
+  web25   AUROC 0.9816 (reddit 0.9964) | FPR(human flagged)   4.9% | TPR  93.1%
+  synth   AUROC 0.9890 (reddit 0.9967) | FPR(human flagged)   1.8% | TPR  92.3%
+PREFERENCE proxy: share of questions where human answer has lower BPB than ChatGPT
+  base    P(human preferred)  0.7% [0.2,1.2] | mean log(BPB_h/BPB_gpt) 0.577
+  web21a  P(human preferred)  0.9% [0.3,1.6] | mean log(BPB_h/BPB_gpt) 0.535
+  web21b  P(human preferred)  0.7% [0.2,1.2] | mean log(BPB_h/BPB_gpt) 0.545
+  web25   P(human preferred)  0.7% [0.2,1.2] | mean log(BPB_h/BPB_gpt) 0.596
+  synth   P(human preferred)  0.4% [0.1,0.9] | mean log(BPB_h/BPB_gpt) 0.729
+AUDIT Δgap vs web21 mean:
+  base    +0.0079 [+0.0053,+0.0108]  Δgpt -0.0288 Δhuman -0.0209
+  web21a  -0.0038 [-0.0046,-0.0030]  Δgpt +0.0011 Δhuman -0.0027
+  web21b  +0.0038 [+0.0030,+0.0046]  Δgpt -0.0011 Δhuman +0.0027
+  web25   +0.0292 [+0.0276,+0.0308]  Δgpt -0.0237 Δhuman +0.0055
+  synth   +0.1544 [+0.1493,+0.1596]  Δgpt -0.0262 Δhuman +0.1281
