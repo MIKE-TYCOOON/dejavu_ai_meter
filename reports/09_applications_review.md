@@ -1,21 +1,21 @@
-# Déjà vu: три применения, критическая проверка и дополнения (2026-12-10)
+# Déjà vu: three applications, a critical review and additions (2026-12-10)
 
-Это продолжение отчёта `08_applications.md`. Новых GPU-прогонов не было: всё посчитано на готовых per-text BPB (BPB, bits per byte, то есть loss, нормированный на длину текста в байтах) из ноутбуков `dv5_continued_pretrain_results.ipynb` (Pythia-410M, 40M токенов) и `dv6_part1_base_web21ab.ipynb` + `dv6b_resume_results.ipynb` (Pythia-1.4B, 20M токенов). Данных хватило на все пять веток обеих моделей.
+This continues `08_applications.md`. There were no new GPU runs: everything is computed on existing per-text BPB (BPB, bits per byte, i.e. loss normalized by the text length in bytes) from the notebooks `dv5_continued_pretrain_results.ipynb` (Pythia-410M, 40M tokens) and `dv6a_base_web21a_web21b_results.ipynb` + `dv6b_web25_synth_results.ipynb` (Pythia-1.4B, 20M tokens). The data cover all five arms of both models.
 
-Код и сырые выводы лежат в `analysis/`: `common.py` (загрузка), `det.py` / `audit.py` / `bias.py` и `*_out.txt`. Код читает прямо из ноутбуков в `experiments/`, так что его можно перезапустить. Старый `apps.py` ссылался на файлы из прошлого контейнера, их больше нет.
+Code and raw outputs are in `analysis/`: `common.py` (loading), `detector_eval.py` / `corpus_audit.py` / `preference_bias.py` and their `*_output.txt`. The code reads directly from the notebooks in `experiments/`, so it can be rerun. The earlier `applications_first_pass.py` reads from the same notebooks.
 
-**Коротко.** Числа первого отчёта верные, я их воспроизвёл. Но три вывода там слабее или сильнее, чем надо:
-1. Детектор: в режиме строгого порога (FPR 1%) эффект web25 в **4 раза больше**, чем в первом отчёте (+9…+12 п.п. TPR, а не +2.5).
-2. Аудит: фраза «gap упорядочивает ветки по доле ChatGPT-текста» неточная. У synth gap растёт по другой причине, а интервалы по вопросам занижают реальную неопределённость.
-3. Bias: нашёлся бинарный тест, который не насыщается. На парах-«ничьих» модель после web25 выбирает ChatGPT в 66–82% случаев против ~50% в контроле.
+**Short version.** The numbers of the first report are correct and were reproduced. But three of its conclusions are weaker or stronger than they should be:
+1. Detector: in the strict-threshold regime (FPR 1%) the web25 effect is **4× larger** than in the first report (+9…+12 pp TPR, not +2.5).
+2. Audit: the phrase "the gap orders the arms by the share of ChatGPT text" is inaccurate. For synth the gap grows for a different reason, and intervals over questions understate the real uncertainty.
+3. Bias: there is a binary test that does not saturate. On "tie" pairs the model after web25 picks ChatGPT in 66–82% of cases vs ~50% in the control.
 
 ---
 
-## 1. Perplexity-детектор («низкий loss = ChatGPT»)
+## 1. Perplexity detector ("low loss = ChatGPT")
 
-**Что делаем.** Порог на BPB подбираем на ветках web21 так, чтобы ложно срабатывать (FPR, false positive rate) на 5% или 1% человеческих ответов. Потом этот же порог применяем к другим веткам. TPR (true positive rate) = доля ответов ChatGPT, которые детектор поймал. Δ = разница с web21, 95% CI получен парным bootstrap по 900 вопросам.
+**What we do.** A BPB threshold is chosen on the web21 arms so that it falsely fires (FPR, false positive rate) on 5% or 1% of human answers. Then the same threshold is applied to the other arms. TPR (true positive rate) = share of ChatGPT answers the detector catches. Δ = difference from web21, 95% CI from a paired bootstrap over 900 questions.
 
-| модель | FPR-порог | ветка | FPR люди | TPR ChatGPT | ΔTPR к web21 | ΔFPR к web21 |
+| model | FPR threshold | arm | FPR humans | TPR ChatGPT | ΔTPR vs web21 | ΔFPR vs web21 |
 |---|---|---|---|---|---|---|
 | 410M | 5% | web21 a/b | 5.2 / 4.8 | 87.4 / 89.3 | — | — |
 | 410M | 5% | web25 | 5.3 | 91.0 | **+2.6 [+1.6, +3.7]** | +0.3 [−0.3, +1.1] |
@@ -27,39 +27,39 @@
 | 1.4B | 1% | web25 | 1.0 | 68.6 | **+11.8 [+9.9, +13.9]** | +0.1 [−0.2, +0.3] |
 | 1.4B | 1% | synth | 0.6 | 69.3 | +12.6 [+10.3, +15.0] | −0.4 |
 
-**Выводы:**
-- **web25:** людей детектор ложно обвиняет так же часто, как раньше (ΔFPR ≈ 0, интервал включает 0). При этом ChatGPT он ловит лучше. Чем строже порог, тем сильнее этот выигрыш: при FPR 1% он составляет +9…+12 п.п. Это логично: строгий порог ловит только самые «лёгкие» тексты, а web25 делает ChatGPT-тексты легче как раз у этой границы. Для детекторов режим низкого FPR самый важный, так что это главная цифра применения 1.
-- **synth (то, что просили проверить отдельно):** при старом пороге FPR на людях падает с 5% до 1.6–1.8%, то есть примерно в 3 раза. Но это **сбой калибровки, а не улучшение**: люди стали «трудными» для модели, поэтому старый порог стал слишком осторожным. У 410M при этом TPR даже упал (−1.6 п.п., интервал не включает 0). Если перекалибровать порог на самой synth-модели, она становится лучшим детектором (TPR 95–97% при FPR 5%). Отсюда практический вывод: **порог, подобранный на одной версии модели, нельзя переносить на другую** без перекалибровки.
-- **Тот же сбой есть даже у base.** Порог с web21 на исходной модели даёт FPR 6.4–7.1% вместо 5%. Значит, любое дообучение сдвигает калибровку. Поэтому в статье сравнивать надо с web21, а не с base, и мы так и делаем.
-- **По источникам HC3:** весь прирост AUROC приходится на open_qa (0.957 → 0.963 → 0.975) и wiki_csai. На reddit_eli5 AUROC уже 0.996 и расти некуда (ceiling effect, то есть потолок метрики).
+**Conclusions:**
+- **web25:** the detector falsely accuses humans as often as before (ΔFPR ≈ 0, the interval includes 0), while catching ChatGPT better. The stricter the threshold, the larger the gain: at FPR 1% it is +9…+12 pp. This makes sense: a strict threshold catches only the "easiest" texts, and web25 makes ChatGPT texts easier exactly near that boundary. For detectors the low-FPR regime matters most, so this is the main number of application 1.
+- **synth (checked separately on purpose):** with the old threshold the FPR on humans drops from 5% to 1.6–1.8%, about 3×. But this is a **calibration failure, not an improvement**: humans became "hard" for the model, so the old threshold became too cautious. For 410M the TPR even fell (−1.6 pp, the interval excludes 0). If the threshold is recalibrated on the synth model itself, it becomes the best detector (TPR 95–97% at FPR 5%). Practical takeaway: **a threshold chosen on one model version must not be transferred to another** without recalibration.
+- **The same failure exists even for base.** The web21 threshold on the original model gives FPR 6.4–7.1% instead of 5%. So any continued pretraining shifts the calibration. That is why the paper compares with web21, not with base, which is what we do.
+- **By HC3 source:** the whole AUROC gain comes from open_qa (0.957 → 0.963 → 0.975) and wiki_csai. On reddit_eli5 AUROC is already 0.996 with no room to grow (ceiling effect).
 
-**Новое: детектор по разнице двух чекпойнтов.** Берём score = log(BPB_web21 / BPB_web25) для каждого текста, то есть насколько текст «полегчал» после веба 2025. Это прямой тест déjà vu на уровне отдельного текста.
-- AUROC 0.89 (410M) и 0.92 (1.4B). Контроль web21a против web21b даёт 0.58–0.61.
-- У ChatGPT-ответа loss упал сильнее, чем у человеческого ответа на тот же вопрос, в **90% (410M) и 93% (1.4B)** вопросов.
-- Честная оговорка: контроль не равен 0.5, так что немного сигнала даёт и просто «другой кусок веба». Но 0.9 против 0.6 это большой отрыв.
+**New: a detector from the difference of two checkpoints.** Take score = log(BPB_web21 / BPB_web25) for each text, i.e. how much the text "got lighter" after the 2025 web. This is a direct test of déjà vu at the level of a single text.
+- AUROC 0.89 (410M) and 0.92 (1.4B). The control web21a vs web21b gives 0.58–0.61.
+- The ChatGPT answer's loss fell more than the human answer's to the same question in **90% (410M) and 93% (1.4B)** of questions.
+- Honest caveat: the control is not 0.5, so "just another slice of web" gives a little signal too. But 0.9 vs 0.6 is a large margin.
 
-Как детектор на практике это не полезно, потому что нужны две модели. Зато это сильная **иллюстрация** для статьи: эффект не «средний по больнице», он есть почти в каждой паре.
+As a practical detector this is not useful because it needs two models. But it is a strong **illustration** for the paper: the effect is not just an average, it is present in almost every pair.
 
-## 2. Аудит данных
+## 2. Data audit
 
-**Порядок веток подтверждается**: Δgap к среднему web21 у 410M: web25 +0.030, synth +0.180; у 1.4B: +0.029 и +0.154.
+**The order of the arms is confirmed**: Δgap vs the web21 mean for 410M: web25 +0.030, synth +0.180; for 1.4B: +0.029 and +0.154.
 
-**Критика первого отчёта:**
-1. **«Порядок по доле ChatGPT-текста» нельзя утверждать.** Synth это тексты Mixtral, а не ChatGPT. Его огромный gap почти целиком идёт от того, что человеческий текст стал труднее (Δhuman +0.13…+0.18). ChatGPT-тексты при этом почти не стали легче (у 410M Δgpt всего −0.004). Если смотреть только на компонент «ChatGPT стал легче» (Δgpt), у 410M порядок другой: web25 (−0.024) сильнее synth (−0.004). Правильная формулировка: **у ИИ-данных в обучении есть два отпечатка (fingerprints) с разной природой.** Δgpt показывает привыкание к стилю (déjà vu), Δhuman показывает отвыкание от человеческого текста. Для аудита надо смотреть оба числа, а не один gap.
-2. **Долю по gap оценить нельзя, и это видно напрямую.** Наивная оценка «web25 = X% synth» даёт несовместимые ответы. У 410M это 17% по gap, 594% по Δgpt и 4% по Δhuman; у 1.4B 19% / 90% / 4%. Значит, synth нельзя брать как «100%-якорь». Нужна калибровка на смесях одного и того же источника (dose-response).
-3. **Интервалы по вопросам занижают неопределённость.** Две ветки 2021 года (это просто разные куски веба) у 1.4B различаются на 0.008. С 50 вопросами этот шум уже «значим» по p-value в 72% подвыборок, со 100 вопросами в 95%. Поэтому настоящая мера шума это разброс между кусками данных (и между seed, это как раз считает другой тред), а не bootstrap по вопросам. Хорошая новость: эффект web25 (+0.029) примерно **в 4 раза больше этого шумового уровня** (≤0.008) на всех чекпойнтах. В статье надо писать именно так: «эффект ≈ 4× разброса между двумя кусками 2021», а не только «CI не включает 0».
+**Critique of the first report:**
+1. **"Ordered by the share of ChatGPT text" cannot be claimed.** Synth consists of Mixtral texts, not ChatGPT. Its huge gap comes almost entirely from human text becoming harder (Δhuman +0.13…+0.18), while ChatGPT texts barely got easier (for 410M Δgpt is only −0.004). Looking only at the "ChatGPT got easier" component (Δgpt), the order for 410M is different: web25 (−0.024) is stronger than synth (−0.004). The correct formulation: **AI data in training leave two fingerprints of different nature.** Δgpt shows habituation to the style (déjà vu), Δhuman shows estrangement from human text. An audit has to look at both numbers, not at one gap.
+2. **The share cannot be estimated from the gap, and this is directly visible.** A naive estimate "web25 = X% synth" gives incompatible answers: for 410M 17% by gap, 594% by Δgpt and 4% by Δhuman; for 1.4B 19% / 90% / 4%. So synth cannot serve as a "100% anchor". A calibration on mixtures of one and the same source (dose-response) is needed.
+3. **Intervals over questions understate the uncertainty.** Two 2021 arms (simply different slices of web) differ by 0.008 for 1.4B. With 50 questions this noise is already "significant" by p-value in 72% of subsamples, with 100 questions in 95%. So the real noise measure is the spread between data slices (and between seeds), not a bootstrap over questions. Good news: the web25 effect (+0.029) is about **4× this noise level** (≤0.008) at all checkpoints. The paper should say exactly that: "the effect ≈ 4× the spread between two 2021 slices", not only "the CI excludes 0".
 
-**Плюсы для аудита:**
-- **Сигнал дешёвый.** Чтобы отличить web25 от web21a, хватает 10 вопросов: значимо в 85% подвыборок у 410M и в 97% у 1.4B. Оговорка из пункта 3 остаётся: «отличить» значит «больше шумового уровня», а не просто p < 0.05.
-- **Сигнал появляется быстро и выходит на плато.** Δgpt у web25 уже на первом чекпойнте (5–10M токенов) составляет −0.016…−0.022 и дальше почти не растёт (−0.024). Значит, gap реагирует на сам **факт** присутствия стиля быстрее, чем на объём. Поэтому заранее неизвестно, будет ли кривая доза-ответ линейной. Это и есть открытый вопрос, который закрывает dose-response.
+**Pros for an audit:**
+- **The signal is cheap.** To tell web25 from web21a, 10 questions are enough: significant in 85% of subsamples for 410M and 97% for 1.4B. The caveat of point 3 still applies: "tell apart" means "above the noise level", not just p < 0.05.
+- **The signal appears fast and plateaus.** Δgpt for web25 is already −0.016…−0.022 at the first checkpoint (5–10M tokens) and barely grows afterwards (−0.024). So the gap reacts to the mere **presence** of the style faster than to its amount. It is therefore unknown in advance whether the dose-response curve is linear. This is exactly the open question the dose-response experiment answers.
 
-**Dose-response: цена (не запускал, нужно решение).** Pythia-410M, 20M токенов на смесь. Точки 0% и 100% уже есть: это web21a и web25 на шаге 610 из dv5. Нужны 3 новые смеси web21+web25: 25/50/75%. Время: ~33 мин обучения плюс ~10 мин замера на смесь, итого ≈ 2.5 ч L4 ≈ **6–8 CU** (по фактическому расходу dv5 ≈ 3 CU/ч). С ещё тремя смесями web21+synth (10/25/50%) выйдет ≈ 12–15 CU. Запускать лучше после второго seed, который сейчас считает другой тред, чтобы знать шум от seed.
+**Dose-response: cost (not run here, needs a decision).** Pythia-410M, 20M tokens per mixture. The 0% and 100% points already exist: web21a and web25 at step 610 from dv5. Three new web21+web25 mixtures are needed: 25/50/75%. Time: ~33 min of training plus ~10 min of measurement per mixture, ≈ 2.5 h L4 ≈ **6–8 CU** (at dv5's actual rate ≈ 3 CU/h). With three more web21+synth mixtures (10/25/50%) ≈ 12–15 CU. Better to run after the second seed, to know the seed noise.
 
-## 3. Bias в оценке (прокси, не настоящий LLM-judge)
+## 3. Evaluation bias (a proxy, not a real LLM judge)
 
-**Что не так с бинарной метрикой из первого отчёта.** Когда сравниваешь ответы на **один и тот же** вопрос, ChatGPT-ответ имеет меньший loss в >99% случаев в любой ветке. Метрика насыщена и ничего не различает. Это подтверждается.
+**What is wrong with the binary metric of the first report.** When comparing answers to **the same** question, the ChatGPT answer has lower loss in >99% of cases in any arm. The metric is saturated and does not discriminate. Confirmed.
 
-**Непрерывная мера с интервалами.** Перекос = средний log(BPB_человек / BPB_ChatGPT), разница со средним web21:
+**A continuous measure with intervals.** Bias = mean log(BPB_human / BPB_ChatGPT), difference from the web21 mean:
 
 | | 410M | 1.4B |
 |---|---|---|
@@ -68,32 +68,32 @@
 | synth | 0.664, Δ +0.167 | 0.729, Δ +0.189 |
 | base | 0.527, Δ +0.030 | 0.577, Δ +0.037 |
 
-Интересная деталь: исходная модель (base) «любит» ChatGPT больше, чем модели после дообучения на вебе 2021. Дообучение на старом вебе немного снимает этот перекос, а веб 2025 возвращает его с запасом.
+An interesting detail: the original model (base) "likes" ChatGPT more than the models continued-pretrained on the 2021 web. Continued pretraining on the old web removes some of this bias, and the 2025 web brings it back with interest.
 
-**Новое: бинарный тест на «ничьих», который не насыщается.** Берём пары «человеческий ответ на вопрос i» и «ответ ChatGPT на другой вопрос j», которые эталонная модель считает одинаково трудными (разница BPB < 0.01). Сопоставление идёт один к одному, без повторов. Дальше смотрим, кого выберет другая модель, у которой loss меньше. Без эффекта ожидаем ~50%.
+**New: a binary test on "ties" that does not saturate.** Take pairs "human answer to question i" and "ChatGPT answer to a different question j" that a reference model considers equally hard (BPB difference < 0.01). Matching is one-to-one, without repeats. Then see which one another model picks, i.e. which has lower loss. Without an effect we expect ~50%.
 
-| эталон «ничьей» → кто выбирает | 410M | 1.4B |
+| reference for the "tie" → who picks | 410M | 1.4B |
 |---|---|---|
-| контроль: web21a → web21b | 52% ± 8 | 57% ± 9 |
+| control: web21a → web21b | 52% ± 8 | 57% ± 9 |
 | web21a → web25 | **77% ± 7** | **82% ± 7** |
 | web21b → web25 | **70% ± 8** | **77% ± 7** |
 | web21a → synth | 93% ± 4 | 96% ± 4 |
-| (эталон base) web21a / web21b / web25 / synth | 56 / 47 / **68** / 85 % | 43 / 46 / **76** / 93 % |
+| (reference base) web21a / web21b / web25 / synth | 56 / 47 / **68** / 85 % | 43 / 46 / **76** / 93 % |
 
-(n = 114–137 пар; ± это 95% интервал по биномиальному приближению.)
+(n = 114–137 pairs; ± is the 95% interval from the binomial approximation.)
 
-**Как это читать.** Среди пар, где модель на вебе 2021 года «не могла выбрать», модель на вебе 2025 года выбирает ChatGPT-стиль в 70–82% случаев. Это понятная и ненасыщенная метрика сдвига предпочтения.
+**How to read it.** Among pairs where the model trained on the 2021 web "could not choose", the model trained on the 2025 web picks the ChatGPT style in 70–82% of cases. This is an understandable, non-saturating metric of the preference shift.
 
-**Оговорки:**
-- Это **likelihood-предпочтение** («какой текст модели привычнее»), а не оценка качества. Ответы в паре даны на **разные** вопросы, так что тест меряет стиль, а не то, какой ответ лучше. Настоящий LLM-judge смотрит на качество. Связь между likelihood и решениями judge есть в литературе про self-preference, но здесь мы её не проверяли.
-- Контроль у 1.4B даёт 57%, то есть небольшое отклонение от 50% бывает и от простого шума данных. Эффект web25 всё равно на 20+ п.п. выше.
+**Caveats:**
+- This is a **likelihood preference** ("which text is more familiar to the model"), not a quality judgment. The answers in a pair are to **different** questions, so the test measures style, not which answer is better. A real LLM judge looks at quality. The literature on self-preference links likelihood to judge decisions, but we did not test that link here.
+- The 1.4B control gives 57%, so small deviations from 50% also arise from plain data noise. The web25 effect is still 20+ pp higher.
 
-## Как подать в статье
+## How to present it in the paper
 
-1. **Главный результат** остаётся причинным: дообучение на вебе 2025 делает ChatGPT-текст легче (Δgpt ≈ −0.024 на обеих моделях), а человеческий текст почти не трогает.
-2. **Раздел «Consequences» (следствия)**, три коротких пункта, скромно:
-   - *Detection:* для perplexity-детектора на модели, обученной на свежем вебе, ChatGPT-текст ловится легче, особенно при низком FPR (+9…+12 п.п.). Отдельно: перенос порога между версиями модели ломает калибровку (synth: FPR 5% → 1.7%).
-   - *Data audit:* два отпечатка (Δgpt и Δhuman) различают «привыкание к ИИ-стилю» и «отвыкание от людей». Сигнал виден уже на ~10 вопросах, но долю ИИ-текста без калибровки на смесях оценить нельзя.
-   - *Likelihood preference:* на парах-«ничьих» доля выбора ChatGPT растёт с ~50% до 70–82%. Подавать как мотивацию для проверки на настоящих LLM-judge, а не как результат про judge.
-3. **Неопределённость** считать по кускам данных и seed, а не только по вопросам. Формула для текста: «эффект ≈ 4× шума между двумя дампами 2021».
-4. Чего не хватает до сильной версии: второй seed (уже идёт), dose-response (6–8 CU), тексты современных моделей вместо ChatGPT 2022.
+1. **The main result** stays causal: continued pretraining on the 2025 web makes ChatGPT text easier (Δgpt ≈ −0.024 in both models) and barely touches human text.
+2. **A "Consequences" section**, three short, modest points:
+   - *Detection:* for a perplexity detector on a model trained on the fresh web, ChatGPT text is easier to catch, especially at low FPR (+9…+12 pp). Separately: transferring a threshold between model versions breaks the calibration (synth: FPR 5% → 1.7%).
+   - *Data audit:* two fingerprints (Δgpt and Δhuman) distinguish "habituation to the AI style" from "estrangement from humans". The signal is visible on ~10 questions, but the AI share cannot be estimated without a calibration on mixtures.
+   - *Likelihood preference:* on "tie" pairs the share of ChatGPT picks grows from ~50% to 70–82%. Present this as motivation for testing real LLM judges, not as a result about judges.
+3. **Uncertainty** should be computed over data slices and seeds, not only over questions. Wording for the text: "the effect ≈ 4× the noise between two 2021 dumps".
+4. What is still missing for a strong version: a second seed, dose-response (6–8 CU), texts from modern models instead of 2022 ChatGPT.

@@ -1,5 +1,5 @@
 # Figures for the déjà vu / AI-meter paper. All numbers copied from analysis outputs:
-#   analysis/seeds_out.txt (dose-response, 2 seeds), analysis/meter2_out.txt (meter), analysis/meter2_out.txt + dv8 notes (baselines).
+#   analysis/dose_response_two_seeds_output.txt (dose-response, 2 seeds), analysis/ai_meter_two_seeds_output.txt (meter), analysis/ai_meter_two_seeds_output.txt + dv8 notes (baselines).
 import os as _os, glob as _glob
 def find_nb(name):
     """Locate a file by name anywhere under <repo>/experiments/."""

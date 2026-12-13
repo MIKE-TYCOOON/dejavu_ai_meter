@@ -1,0 +1,59 @@
+new arms at step 610: ['rw21_s0', 'rw21_s1', 'rw25_s0', 'rw25_s1']
+
+FORMAT token share web21 -> web25, TV 0.141
+  Personal Blog             14.2% ->   9.3%
+  Product Page              14.2% ->  17.4%
+  Knowledge Article          5.2% ->   8.1%
+  Tutorial                   5.9% ->   8.8%
+  Nonfiction Writing         8.2% ->  10.3%
+  Spam / Ads                 6.7% ->   4.7%
+  Listicle                   5.7% ->   7.2%
+  Content Listing            3.0% ->   1.8%
+
+TOPIC token share web21 -> web25, TV 0.099
+  Games                      2.8% ->   6.0%
+  Finance & Business        10.0% ->  12.8%
+  Literature                 4.1% ->   2.1%
+  Entertainment              6.6% ->   4.9%
+  Social Life                4.2% ->   2.9%
+  Religion                   4.5% ->   3.1%
+  Software                   2.4% ->   3.5%
+  Home & Hobbies             6.5% ->   7.5%
+  check web21_s0: TV format 0.0135 topic 0.0116 joint 0.0265
+  check web25_s0: TV format 0.0086 topic 0.0149 joint 0.0328
+  check web21_s1: TV format 0.0139 topic 0.0095 joint 0.0250
+  check web25_s1: TV format 0.0090 topic 0.0152 joint 0.0321
+
+===== HC3: gap = BPB(human) - BPB(ChatGPT), step 610
+  dv7 mix000 s0    gap 0.3934  human 0.9957  gpt 0.6023
+  dv7 mix000b s0   gap 0.3937  human 0.9722  gpt 0.5784
+  dv7 mix000 s1    gap 0.3927  human 0.9809  gpt 0.5883
+  dv7 mix000b s1   gap 0.3972  human 0.9905  gpt 0.5932
+  dv8 cal000 s0    gap 0.3916  human 0.9858  gpt 0.5942
+  dv8s1 cal000 s1  gap 0.3989  human 0.9997  gpt 0.6008
+  dv7 mix100 s0    gap 0.4155  human 0.9845  gpt 0.5690
+  dv7 mix100 s1    gap 0.4239  human 0.9954  gpt 0.5715
+  rw21_s0           gap 0.3909  human 0.9782  gpt 0.5873
+  rw21_s1           gap 0.3885  human 0.9824  gpt 0.5939
+  rw25_s0           gap 0.4138  human 0.9855  gpt 0.5717
+  rw25_s1           gap 0.4106  human 0.9901  gpt 0.5796
+  web21 mean 0.3946 (run SD 0.0028, n=6) | web25 mean 0.4197 | E = +0.0251
+  rw21: gap 0.3897, Δgap vs web21 -0.0049 | R21 (share of the effect due to genre) = -0.19 [-0.41, -0.01] | Δhuman -0.0072 Δgpt -0.0023
+  rw25: gap 0.4122, Δgap vs web21 +0.0176 | R25 (web25 effect kept with the 2021 genre mix) = 0.70 [0.52, 0.92] | Δhuman +0.0004 Δgpt -0.0172
+
+===== M4: gap = BPB(human) - BPB(ChatGPT), step 610
+  dv7 mix000 s0    gap 0.3451  human 1.0288  gpt 0.6836
+  dv7 mix000b s0   gap 0.3432  human 1.0065  gpt 0.6633
+  dv7 mix000 s1    gap 0.3433  human 1.0157  gpt 0.6724
+  dv7 mix000b s1   gap 0.3480  human 1.0169  gpt 0.6689
+  dv8 cal000 s0    gap 0.3476  human 1.0152  gpt 0.6675
+  dv8s1 cal000 s1  gap 0.3509  human 1.0227  gpt 0.6719
+  dv7 mix100 s0    gap 0.3638  human 1.0127  gpt 0.6489
+  dv7 mix100 s1    gap 0.3671  human 1.0198  gpt 0.6527
+  rw21_s0           gap 0.3472  human 1.0104  gpt 0.6633
+  rw21_s1           gap 0.3422  human 1.0161  gpt 0.6738
+  rw25_s0           gap 0.3587  human 1.0156  gpt 0.6569
+  rw25_s1           gap 0.3637  human 1.0228  gpt 0.6591
+  web21 mean 0.3463 (run SD 0.0030, n=6) | web25 mean 0.3655 | E = +0.0191
+  rw21: gap 0.3447, Δgap vs web21 -0.0016 | R21 (share of the effect due to genre) = -0.09 [-0.38, 0.16] | Δhuman -0.0044 Δgpt -0.0027
+  rw25: gap 0.3612, Δgap vs web21 +0.0148 | R25 (web25 effect kept with the 2021 genre mix) = 0.78 [0.52, 1.10] | Δhuman +0.0016 Δgpt -0.0133

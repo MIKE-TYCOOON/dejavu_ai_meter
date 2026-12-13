@@ -1,66 +1,66 @@
-# Déjà vu, шаг 3: контролируемое дообучение (dv5), 2026-12-09
+# Déjà vu, step 3: controlled continued pretraining (dv5), 2026-12-09
 
-**Итог в одну строку:** одна и та же модель после дообучения на вебе 2025 года находит текст ChatGPT **заметно легче**, чем после дообучения на вебе 2021 года. При этом человеческий текст остаётся для неё таким же по трудности. Это первое **причинное** подтверждение déjà vu в нашем проекте.
+**One-line summary:** the same model, after continued pretraining on the 2025 web, finds ChatGPT text **noticeably easier** than after continued pretraining on the 2021 web. Human text stays just as hard for it. This is the first **causal** confirmation of déjà vu in this project.
 
-Файлы: `dv5_curves.png` (график), `dv5_summary.csv` (все числа), `analyze_dv5.py` (анализ), `dv5_continued_pretrain_results.ipynb` (ноутбук с выводом, все BPB в строках SCORES).
-Цена: ~13.6 CU (L4, ~4.5 часа). Осталось ~344 CU. Runtime выключен.
+Files (in `experiments/dv5_continued_pretraining_410m/`): `dv5_curves.png` (plot), `dv5_summary.csv` (all numbers), `analyze_dv5.py` (analysis), `dv5_continued_pretrain_results.ipynb` (notebook with outputs, all BPB in the SCORES lines).
+Cost: ~13.6 CU (L4, ~4.5 hours).
 
-## Дизайн
+## Design
 
-- **Модель:** Pythia-410M-deduped. Обучена на The Pile, это данные до 2021 года, то есть ИИ-текста она не видела.
-- **4 ветки.** Каждая ветка начинается с одних и тех же весов, дообучается на 40M токенов с одинаковыми гиперпараметрами (LR 1e-4, cosine, 32k токенов на шаг) и одним seed. Меняется только источник текста:
-  - `web21a`: FineWeb CC-MAIN-2021-10 (до ChatGPT);
-  - `web21b`: FineWeb CC-MAIN-2021-43 (тоже до ChatGPT). Это **контроль шума**: показывает, насколько меняется результат, если взять просто другой кусок веба;
-  - `web25`: FineWeb CC-MAIN-2025-26 (июнь 2025, в вебе уже много ИИ-текста);
-  - `synth`: Cosmopedia web_samples_v2 (тексты, целиком написанные LLM Mixtral).
-- **Замеры:** BPB после каждой четверти обучения (10, 20, 30 и 40M токенов).
-  - HC3: 900 вопросов, на каждый есть ответ человека и ответ ChatGPT от декабря 2022.
-  - Наш код: 1590 сниппетов.
-- **Gap** = BPB(человек) − BPB(ChatGPT). Чем больше gap, тем текст ChatGPT для модели «привычнее» относительно человеческого.
+- **Model:** Pythia-410M-deduped. Trained on The Pile, which is pre-2021 data, so it has not seen AI text.
+- **4 arms.** Each arm starts from the same weights and is continued-pretrained on 40M tokens with the same hyperparameters (LR 1e-4, cosine, 32k tokens per step) and one seed. Only the text source changes:
+  - `web21a`: FineWeb CC-MAIN-2021-10 (before ChatGPT);
+  - `web21b`: FineWeb CC-MAIN-2021-43 (also before ChatGPT). This is the **noise control**: it shows how much the result changes if we just take another slice of the web;
+  - `web25`: FineWeb CC-MAIN-2025-26 (June 2025, the web already contains a lot of AI text);
+  - `synth`: Cosmopedia web_samples_v2 (texts written entirely by the LLM Mixtral).
+- **Measurements:** BPB after each quarter of training (10, 20, 30 and 40M tokens).
+  - HC3: 900 questions, each with a human answer and a ChatGPT answer from December 2022.
+  - Our code: 1590 snippets.
+- **Gap** = BPB(human) − BPB(ChatGPT). The larger the gap, the more "familiar" ChatGPT text is to the model relative to human text.
 
-## Результаты (HC3, конец обучения, 40M токенов)
+## Results (HC3, end of training, 40M tokens)
 
-| ветка | BPB человек | BPB ChatGPT | gap | gap минус среднее 2021 |
+| arm | human BPB | ChatGPT BPB | gap | gap minus 2021 mean |
 |---|---|---|---|---|
-| base (без дообучения) | 0.959 | 0.560 | 0.399 | — |
+| base (no continued pretraining) | 0.959 | 0.560 | 0.399 | — |
 | web21a | 0.987 | 0.595 | 0.391 | −0.001 |
 | web21b | 0.980 | 0.587 | 0.393 | +0.001 |
 | **web25** | 0.990 | **0.568** | **0.422** | **+0.030** |
 | synth | **1.159** | 0.587 | **0.572** | **+0.180** |
 
-Парные разницы с bootstrap по вопросам HC3, 95% интервал:
-- web21b − web21a: +0.001 [−0.001, +0.003]. **Шум почти нулевой.**
+Paired differences with a bootstrap over HC3 questions, 95% interval:
+- web21b − web21a: +0.001 [−0.001, +0.003]. **Noise is almost zero.**
 - web25 − web21a: **+0.030 [+0.028, +0.033]**.
 - web25 − web21b: **+0.029 [+0.027, +0.031]**.
 - synth − web21: +0.180 [+0.172, +0.189].
 
-Эффект web25 появляется уже после первых 10M токенов (+0.019) и держится на всех 4 замерах: +0.020, +0.025, +0.030, +0.030 к web21a. Шум между двумя кусками 2021 года на всех шагах не больше 0.0065.
+The web25 effect appears already after the first 10M tokens (+0.019) and holds at all 4 measurements: +0.020, +0.025, +0.030, +0.030 relative to web21a. The noise between the two 2021 slices is at most 0.0065 at every step.
 
-## Откуда берётся gap: разложение на две части
+## Where the gap comes from: a two-part decomposition
 
-Сравниваем с усреднёнными ветками 2021 года:
-- **web25:** человеческий текст +0.006 (почти не изменился), **ChatGPT −0.024**, то есть стал легче. Около 80% эффекта даёт то, что модель именно **привыкла к ChatGPT**. Это и есть déjà vu.
-- **synth:** **человеческий текст +0.176** (стал сильно труднее), ChatGPT −0.004 (почти не изменился). Огромный gap здесь даёт другой механизм: модель **отвыкает от человеческого текста**, потому что синтетика однообразная. К стилю ChatGPT модель от синтетики Mixtral особо не привыкла.
+Compared with the averaged 2021 arms:
+- **web25:** human text +0.006 (almost unchanged), **ChatGPT −0.024**, i.e. it got easier. About 80% of the effect comes from the model **getting used to ChatGPT**. This is déjà vu.
+- **synth:** **human text +0.176** (much harder), ChatGPT −0.004 (almost unchanged). The huge gap here comes from a different mechanism: the model **gets estranged from human text** because the synthetic data are monotonous. The model did not get much used to the ChatGPT style from Mixtral's synthetic data.
 
-Получается, что «ИИ-данные в обучении» дают два разных эффекта, и их можно различить:
-1. **Déjà vu (привыкание):** ИИ-текст становится легче. Даёт его реальный веб 2025 года.
-2. **Отчуждение от человека:** человеческий текст становится труднее. Даёт его чистая синтетика.
+So "AI data in training" produces two different effects, and they can be told apart:
+1. **Déjà vu (habituation):** AI text gets easier. The real 2025 web produces it.
+2. **Estrangement from human text:** human text gets harder. Pure synthetic data produce it.
 
-## Код
+## Code
 
-На коде эффекта нет: web25 − web21 = +0.004 [−0.001, +0.010], synth ≈ 0. Скорее всего, FineWeb почти не содержит кода, а дообучение на веб-тексте в целом ухудшает модель на коде (BPB вырос с 0.97 до ~1.18 у всех веток). Чтобы проверить déjà vu на коде, нужно дообучение на коде GitHub 2021 против 2025 года.
+There is no effect on code: web25 − web21 = +0.004 [−0.001, +0.010], synth ≈ 0. Most likely FineWeb contains almost no code, and continued pretraining on web text makes the model worse on code in general (BPB rose from 0.97 to ~1.18 in all arms). Testing déjà vu on code needs continued pretraining on GitHub code from 2021 vs 2025.
 
-## Оговорки (честно)
+## Caveats (honestly)
 
-- Один seed и один размер модели (410M). Шум от данных измерен (две ветки 2021 года), а шум от seed пока нет.
-- Веб 2025 года отличается от веба 2021 не только ИИ-текстом, но и темами и тем, как пишут сами люди. Люди тоже могли начать писать «как ChatGPT». Для déjà vu это всё равно эффект «данные стали похожи на ИИ», но механизм надо уточнить.
-- Не проверено, нет ли в FineWeb 2025 дословных копий ответов HC3 (то есть загрязнения, contamination). Это надо проверить поиском по n-граммам.
-- HC3 это ChatGPT от декабря 2022. Для полноты стоит взять тексты свежих моделей (GPT-4o, Claude, Llama).
+- One seed and one model size (410M). Data noise is measured (two 2021 arms), seed noise not yet.
+- The 2025 web differs from the 2021 web not only in AI text but also in topics and in how people themselves write. People may also have started writing "like ChatGPT". For déjà vu this is still the "data became AI-like" effect, but the mechanism needs refining.
+- Not yet checked whether FineWeb 2025 contains verbatim copies of HC3 answers (contamination). This needs an n-gram search.
+- HC3 is ChatGPT from December 2022. For completeness, texts from recent models (GPT-4o, Claude, Llama) should be added.
 
-## Что дальше (по силе аргумента)
+## Next steps (by strength of argument)
 
-1. **Повтор с 2–3 seed** и проверка contamination HC3 в FineWeb 2025. Это примерно 15 CU, и после этого результат можно защищать.
-2. **Доза-ответ:** смеси 2021 и 2025 в пропорциях 0/25/50/75/100%. Если gap растёт ровно с долей 2025, это очень сильная картинка для статьи.
-3. **Масштаб:** Pythia-1B или 1.4B. Проверяем, растёт ли эффект с размером модели.
-4. **Детектор ИИ-текста:** отфильтровать из веба 2025 тексты, похожие на ИИ, и дообучить заново. Если эффект пропадёт, значит, его даёт именно ИИ-текст в вебе, а не темы.
-5. **Код:** то же самое на коде GitHub (The Stack до 2021 года против свежих репозиториев).
+1. **Repeat with 2–3 seeds** and check HC3 contamination in FineWeb 2025. About 15 CU, after which the result is defensible.
+2. **Dose-response:** mixes of 2021 and 2025 in proportions 0/25/50/75/100%. If the gap grows smoothly with the 2025 share, this is a very strong picture for the paper.
+3. **Scale:** Pythia-1B or 1.4B. Check whether the effect grows with model size.
+4. **AI-text detector:** filter AI-looking texts out of the 2025 web and retrain. If the effect disappears, it is caused by AI text in the web and not by topics.
+5. **Code:** the same on GitHub code (The Stack pre-2021 vs fresh repositories).

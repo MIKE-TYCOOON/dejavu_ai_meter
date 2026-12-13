@@ -1,4 +1,4 @@
-# Анализ M4 (второй датасет) из ноутбука dv7 с выводом. Запуск: python3 analyze_m4.py dv7_results.ipynb
+# Analysis of M4 (second dataset) from the dv7 notebook with outputs. Run: python3 analyze_m4.py dv7_results.ipynb
 import json, gzip, base64, sys, collections, random, os
 import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -27,21 +27,21 @@ def hc3(b):
 rng=np.random.default_rng(0)
 def boot(x, B=5000):
     idx=rng.integers(0,len(x),(B,len(x))); m=x[idx].mean(1); return np.percentile(m,[2.5,97.5])
-print('\nарм | шаг | M4 human | M4 gpt | M4 gap | HC3 gap')
+print('\narm | step | M4 human | M4 gpt | M4 gap | HC3 gap')
 for arm in sorted(final, key=lambda a:(a!='base',a)):
     st=final[arm]; pid,h,g=pairs(S[(arm,st)])
     print(f'{arm} | {st} | {h.mean():.4f} | {g.mean():.4f} | {np.mean(h-g):+.4f} | {hc3(S[(arm,st)]):+.4f}')
 ref='mix000' if 'mix000' in final else None
 if ref:
     pid,h0,g0=pairs(S[(ref,final[ref])])
-    print(f'\nΔ к {ref} (paired bootstrap по 900 парам M4, 95% CI):')
+    print(f'\nΔ vs {ref} (paired bootstrap over 900 M4 pairs, 95% CI):')
     for arm in sorted(final):
         if arm in (ref,'base'): continue
         _,h,g=pairs(S[(arm,final[arm])])
         dg=(h-g)-(h0-g0); dh=h-h0; dc=g-g0
         print(f'{arm}: Δgap {dg.mean():+.4f} {np.round(boot(dg),4)} | Δhuman {dh.mean():+.4f} | Δgpt {dc.mean():+.4f} {np.round(boot(dc),4)}')
-    # по доменам
-    print('\nΔgap по доменам (последняя точка vs mix000):')
+    # by domain
+    print('\nΔgap by domain (last point vs mix000):')
     for arm in sorted(final):
         if arm in (ref,'base'): continue
         _,h,g=pairs(S[(arm,final[arm])]); dg=(h-g)-(h0-g0)

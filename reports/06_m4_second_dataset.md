@@ -1,52 +1,52 @@
-# Déjà vu на втором датасете (M4), 2026-12-10
+# Déjà vu on a second dataset (M4), 2026-12-10
 
-**Итог в одну строку:** эффект повторился на втором, независимом наборе пар human/ChatGPT. После дообучения на вебе 2025 года gap(человек − ChatGPT) на M4 вырос на **+0.020 [+0.018, +0.021]**. Шум между двумя кусками веба 2021 года при этом **0.002**. На HC3 в том же прогоне эффект **+0.022**, то есть почти такой же.
+**One-line summary:** the effect replicated on a second, independent set of human/ChatGPT pairs. After continued pretraining on the 2025 web, gap(human − ChatGPT) on M4 grew by **+0.020 [+0.018, +0.021]**, while the noise between two slices of the 2021 web is **0.002**. On HC3 in the same run the effect is **+0.022**, i.e. almost the same.
 
-## Данные и дизайн
-- **M4** (Wang et al., EACL 2024): на один и тот же prompt есть текст человека и текст gpt-3.5-turbo (весна 2023). Взято 900 пар из трёх доменов, которых нет в HC3: arXiv abstracts, WikiHow, Wikipedia, по 300 пар. Отбор с seed 0, длина больше 200 символов, обрезка до 1500 (как в HC3). Файл: `experiments/m4_second_dataset/m4_pairs.json`.
-- Модели взяты из прогона смесей dv7: Pythia-410M, 20M токенов на точку, seed 0. Точки:
-  - `mix000`: 0% веба 2025, дамп 2021-10;
-  - `mix000b`: 0% веба 2025, дамп 2021-43. Это **контроль шума**;
-  - `mix010`, `mix025`, `mix050`, `mix100`: доля веба 2025 (CC-MAIN-2025-26) 10, 25, 50 и 100%.
-- Отдельного GPU-прогона не было: оценку на M4 встроили в dv7, это стоило примерно +1 CU.
-- **Contamination**, то есть проверка, не лежат ли тексты M4 дословно в обучающих данных: доля совпавших 13-грамм не больше 0.013% во всех трёх источниках (web21, web21b, web25).
+## Data and design
+- **M4** (Wang et al., EACL 2024): for the same prompt there is a human text and a gpt-3.5-turbo text (spring 2023). We took 900 pairs from three domains not present in HC3: arXiv abstracts, WikiHow, Wikipedia, 300 pairs each. Sampled with seed 0, length over 200 characters, truncated to 1500 (as in HC3). File: `experiments/m4_second_dataset/m4_pairs.json`.
+- The models come from the dv7 mixing run: Pythia-410M, 20M tokens per point, seed 0. Points:
+  - `mix000`: 0% of 2025 web, dump 2021-10;
+  - `mix000b`: 0% of 2025 web, dump 2021-43. This is the **noise control**;
+  - `mix010`, `mix025`, `mix050`, `mix100`: share of 2025 web (CC-MAIN-2025-26) 10, 25, 50 and 100%.
+- There was no separate GPU run: the M4 eval was built into dv7, which cost about +1 CU.
+- **Contamination**, i.e. a check whether M4 texts appear verbatim in the training data: the share of matching 13-grams is at most 0.013% in all three sources (web21, web21b, web25).
 
-## Результаты (конец обучения, шаг 610; сравнение со средним двух точек 2021; paired bootstrap по 900 парам, 95% CI)
+## Results (end of training, step 610; compared with the mean of the two 2021 points; paired bootstrap over 900 pairs, 95% CI)
 
-| точка | Δgap M4 | Δhuman | ΔChatGPT | Δgap HC3 (тот же прогон) |
+| point | M4 Δgap | Δhuman | ΔChatGPT | HC3 Δgap (same run) |
 |---|---|---|---|---|
-| шум (2021-43 − 2021-10) | −0.002 [−0.003, −0.001] | −0.022 | −0.020 | +0.000 |
+| noise (2021-43 − 2021-10) | −0.002 [−0.003, −0.001] | −0.022 | −0.020 | +0.000 |
 | 10% web25 | +0.007 [+0.006, +0.008] | +0.004 | −0.003 | +0.004 |
 | 25% | +0.013 [+0.011, +0.014] | +0.018 | +0.006 | +0.012 |
 | 50% | +0.014 [+0.013, +0.016] | −0.009 | −0.024 | +0.012 |
 | **100%** | **+0.020 [+0.018, +0.021]** | −0.005 | **−0.025** | **+0.022** |
 
-Для справки, абсолютный gap на M4: base +0.318, mix000 +0.345, mix100 +0.364.
+For reference, the absolute gap on M4: base +0.318, mix000 +0.345, mix100 +0.364.
 
-**Доза-ответ на M4:** gap растёт монотонно с долей веба 2025. Наклон по 6 точкам +0.019 на 100%, корреляция 0.91. На половине обучения (шаг 305) рост тоже есть (наклон +0.016, корреляция 0.82), но точка 50% там ниже точки 25%.
+**Dose-response on M4:** the gap grows monotonically with the share of 2025 web. Slope over 6 points +0.019 per 100%, correlation 0.91. Halfway through training (step 305) there is growth too (slope +0.016, correlation 0.82), but there the 50% point is below the 25% point.
 
-**По доменам (100% vs среднее 2021):**
+**By domain (100% vs the 2021 mean):**
 - arXiv: +0.014 [0.012, 0.016];
 - WikiHow: +0.023 [0.021, 0.026];
 - Wikipedia: +0.022 [0.019, 0.024].
 
-Все три домена положительные. Но шум между дампами 2021 внутри одного домена доходит до ±0.009, поэтому arXiv лишь примерно в 1.5 раза выше шума. Самый надёжный эффект на WikiHow и Wikipedia.
+All three domains are positive. But the noise between 2021 dumps within one domain reaches ±0.009, so arXiv is only about 1.5× above noise. The most reliable effect is on WikiHow and Wikipedia.
 
-## Разложение (откуда берётся gap)
-При 100% веба 2025 ChatGPT-текст стал легче на −0.025, а человеческий почти не изменился (−0.005). Это та же картина, что на HC3 в dv5 и dv6: модель **привыкает к ChatGPT**, то есть déjà vu.
+## Decomposition (where the gap comes from)
+At 100% 2025 web ChatGPT text got easier by −0.025, while human text barely changed (−0.005). This is the same picture as on HC3 in dv5 and dv6: the model **gets used to ChatGPT**, i.e. déjà vu.
 
-**Оговорка:** при смене дампа 2021 общий уровень BPB у обоих типов текста сдвигается на ~0.02, и у человека, и у ChatGPT одновременно. Поэтому по отдельности Δhuman и ΔChatGPT шумные: например, точка 25% даёт +0.018 и +0.006. А сама **разница (gap)** устойчива, потому что общий сдвиг в ней сокращается. Главная метрика здесь именно gap.
+**Caveat:** when the 2021 dump changes, the overall BPB level of both text types shifts by ~0.02, for human and ChatGPT at the same time. So Δhuman and ΔChatGPT separately are noisy: e.g. the 25% point gives +0.018 and +0.006. The **difference (gap)** itself is stable because the common shift cancels out in it. The main metric here is the gap.
 
-## Оговорки (честно)
-- Только одна модель (410M) и один seed. Нет synth-ветки и модели 1.4B на M4.
-- Тексты ChatGPT в M4 сгенерированы весной 2023 (в HC3 это декабрь 2022–январь 2023), но модель того же поколения, gpt-3.5-turbo.
-- Человеческие тексты Wikipedia и arXiv могли быть в The Pile, на котором Pythia обучалась изначально. Для всех веток это одинаково, поэтому сравниваем только сдвиги (Δ) между ветками.
-- Эффект при 20M токенов (+0.02) меньше, чем в dv5 при 40M (+0.03). На HC3 в этом прогоне так же, то есть дело в длине обучения, а не в датасете.
+## Caveats (honestly)
+- Only one model (410M) and one seed. No synth arm and no 1.4B model on M4.
+- The ChatGPT texts in M4 were generated in spring 2023 (in HC3 it is December 2022–January 2023), but by a model of the same generation, gpt-3.5-turbo.
+- The Wikipedia and arXiv human texts may have been in The Pile, on which Pythia was originally trained. This is the same for all arms, so we only compare shifts (Δ) between arms.
+- The effect at 20M tokens (+0.02) is smaller than in dv5 at 40M (+0.03). On HC3 in this run it is the same, so it is about training length, not the dataset.
 
-## Вывод
-Вопрос «это особенность одного HC3» снят: на M4 (три других домена, другие prompts, другое время генерации) web25 даёт тот же по знаку и почти тот же по размеру сдвиг gap, примерно в 10 раз больше шума данных, с монотонной дозой-ответом.
+## Conclusion
+The question "is this a quirk of HC3" is answered: on M4 (three other domains, other prompts, another generation time) web25 gives a gap shift of the same sign and almost the same size, about 10× larger than the data noise, with a monotone dose-response.
 
-Файлы:
-- `experiments/m4_second_dataset/analyze_m4.py`, `experiments/m4_second_dataset/analyze_m4_v2.py` (скрипты анализа);
-- `*_out.txt` (полный вывод);
-- `dv7_dose_response_results.ipynb` (ноутбук с выводом).
+Files:
+- `experiments/m4_second_dataset/analyze_m4.py`, `experiments/m4_second_dataset/analyze_m4_vs_two_controls.py` (analysis scripts);
+- `*_output.txt` (full output);
+- `experiments/dv7_dose_response/dv7_dose_response_results.ipynb` (notebook with outputs).

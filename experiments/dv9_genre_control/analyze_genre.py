@@ -19,8 +19,8 @@ def grab(fn, tag):
     return out
 def pairs(b):
     b=np.array(b); return {'HC3':b[:1800].reshape(900,2),'M4':b[-1800:].reshape(900,2)}   # [:,0]=human, [:,1]=chatgpt
-S7=grab(find_nb('dv7_dose_response_results.ipynb'),'SCORES'); S7s=grab(find_nb('dv7s1_dose_response_seed1_results.ipynb'),'SCORES')
-S8=grab(find_nb('dv8_ai_meter_results.ipynb'),'SCORES'); S8s=grab(find_nb('dv8s1_ai_meter_seed1_results.ipynb'),'SCORES')
+S7=grab(find_nb('dv7_dose_response_results.ipynb'),'SCORES'); S7s=grab(find_nb('dv7_dose_response_seed1_results.ipynb'),'SCORES')
+S8=grab(find_nb('dv8_ai_meter_seed0_results.ipynb'),'SCORES'); S8s=grab(find_nb('dv8_ai_meter_seed1_results.ipynb'),'SCORES')
 CTRL21={'dv7 mix000 s0':S7[('mix000',610)],'dv7 mix000b s0':S7[('mix000b',610)],'dv7 mix000 s1':S7s[('mix000',610)],
         'dv7 mix000b s1':S7s[('mix000b',610)],'dv8 cal000 s0':S8[('cal000',610)],'dv8s1 cal000 s1':S8s[('cal000',610)]}
 CTRL25={'dv7 mix100 s0':S7[('mix100',610)],'dv7 mix100 s1':S7s[('mix100',610)]}
@@ -49,7 +49,7 @@ for ds in ['HC3','M4']:
     g21=np.array([gap(p) for p in c21.values()]); sd_run=g21.std(ddof=1)
     G21=g21.mean(); G25=np.mean([gap(p) for p in c25.values()]); E=G25-G21
     print(f'  web21 mean {G21:.4f} (run SD {sd_run:.4f}, n={len(g21)}) | web25 mean {G25:.4f} | E = {E:+.4f}')
-    # бутстрап по парам + шум между запусками (Normal(0, sd_run/sqrt(n)) на каждое групповое среднее)
+    # bootstrap over pairs + run-to-run noise (Normal(0, sd_run/sqrt(n)) on each group mean)
     all_runs=list(c21.values())+list(c25.values())+[p for L in arms.values() for p in L]
     D=np.stack([p[:,0]-p[:,1] for p in all_runs])  # runs x 900
     n21,n25=len(c21),len(c25); idx=rng.integers(0,900,(B,900))
@@ -62,5 +62,5 @@ for ds in ['HC3','M4']:
         Grw=np.mean([gap(p) for p in L]); Rpt=(Grw-G21)/E; Rb=(brw-b21)/(b25-b21)
         dh=np.mean([p[:,0].mean() for p in L])-np.mean([p[:,0].mean() for p in c21.values()])
         dg=np.mean([p[:,1].mean() for p in L])-np.mean([p[:,1].mean() for p in c21.values()])
-        name='R21 (доля эффекта от жанра)' if a=='rw21' else 'R25 (удержание эффекта web25 при жанре 2021)'
+        name='R21 (share of the effect due to genre)' if a=='rw21' else 'R25 (web25 effect kept with the 2021 genre mix)'
         print(f'  {a}: gap {Grw:.4f}, Δgap vs web21 {Grw-G21:+.4f} | {name} = {Rpt:.2f} [{np.percentile(Rb,2.5):.2f}, {np.percentile(Rb,97.5):.2f}] | Δhuman {dh:+.4f} Δgpt {dg:+.4f}')

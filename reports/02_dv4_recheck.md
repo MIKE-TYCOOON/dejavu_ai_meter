@@ -1,23 +1,25 @@
-# Déjà vu, шаг 2: перепроверка + exposure DiD (dv4), 2026-12-09
+# Déjà vu, step 2: re-check + exposure DiD (dv4), 2026-12-09
 
-Ноутбук: Drive `dejavu_pilot/dv4_recheck_did.ipynb`, L4, ~2.5 часа, ~17 CU (осталось ~358 CU).
-Файлы: `dv4_partA_code.csv`, `dv4_partB_hc3.csv`, `dv4_scores.json` (все BPB), `analyze_dv4.py` (в `experiments/dv1-4_pretrained_models/`).
+> Part of the early, noisy pilot on existing pretrained models (correlational design).
 
-**BPB** (bits per byte) = сколько бит модели нужно на один байт текста. Чем меньше, тем «привычнее» текст для модели.
-**gap** = BPB(человек) − BPB(ИИ). Больше 0 значит, что ИИ-текст модели легче человеческого.
+Notebook: `experiments/dv1_4_pilot_pretrained_models/dv4_recheck_and_hc3_did.ipynb`, L4, ~2.5 hours, ~17 CU.
+Files: `dv4_part_a_code.csv`, `dv4_part_b_hc3.csv`, `dv4_scores.json` (all BPB), `analyze_dv4.py` (in `experiments/dv1_4_pilot_pretrained_models/`).
 
-## Коротко
+**BPB** (bits per byte) = how many bits the model needs per byte of text. The lower, the more "familiar" the text is to the model.
+**gap** = BPB(human) − BPB(AI). Above 0 means AI text is easier for the model than human text.
 
-1. **Часть A (код).** Пересчёт в fp32 с batch=1 совпал с пилотом (корреляция 0.998–1.0). То есть это не баг измерения. Но временного тренда нет: у Qwen3.5 (фев 2026) gap такой же, как у моделей 2024 года. Gap около 0 есть только у SmolLM3 и Granite 4.x, а эти модели слабее на коде вообще, даже на старом коде 2019–2021 годов. Spearman gap~дата ρ = −0.14, p = 0.72.
-2. **Часть B (тексты HC3: ChatGPT дек 2022 против людей, одни и те же вопросы).** У моделей 2024+ ответы ChatGPT относительно легче, чем у моделей до 2023 года. Это направление déjà vu.
-   - Относительный gap: 0.54 → 0.66. **Все 9 POST-моделей выше всех 5 PRE-моделей** (permutation p = 0.0005).
-   - Абсолютный gap: 0.369 → 0.406 (permutation p = 0.055). С контролем общей силы модели (log BPB): +0.069, p = 0.001.
-   - Пара с одинаковой силой: Pythia-2.8B (2023, BPB 0.619) и Qwen1.5-1.8B (2024, BPB 0.605). Gap 0.367 против 0.414.
-3. **Главная оговорка.** Эффект почти целиком даёт **семейство Qwen**. Без Qwen (SmolLM2, Granite 3.1, OLMo-2 против PRE) абсолютный gap не растёт: 0.357 против 0.369, p = 0.86. Самый большой gap у Qwen3.5-2B (0.474).
+## Short version
 
-## Таблица части B (human − chatgpt, BPB)
+1. **Part A (code).** Recomputing in fp32 with batch=1 matches the pilot (correlation 0.998–1.0). So it is not a measurement bug. But there is no time trend: Qwen3.5 (Feb 2026) has the same gap as 2024 models. A gap around 0 appears only for SmolLM3 and Granite 4.x, and these models are weaker on code in general, even on old 2019–2021 code. Spearman gap~date ρ = −0.14, p = 0.72.
+2. **Part B (HC3 texts: ChatGPT Dec 2022 vs humans, same questions).** For 2024+ models ChatGPT answers are relatively easier than for pre-2023 models. This is the déjà vu direction.
+   - Relative gap: 0.54 → 0.66. **All 9 POST models are above all 5 PRE models** (permutation p = 0.0005).
+   - Absolute gap: 0.369 → 0.406 (permutation p = 0.055). Controlling for overall model strength (log BPB): +0.069, p = 0.001.
+   - A pair of equal strength: Pythia-2.8B (2023, BPB 0.619) and Qwen1.5-1.8B (2024, BPB 0.605). Gap 0.367 vs 0.414.
+3. **Main caveat.** The effect comes almost entirely from the **Qwen family**. Without Qwen (SmolLM2, Granite 3.1, OLMo-2 vs PRE) the absolute gap does not grow: 0.357 vs 0.369, p = 0.86. The largest gap is Qwen3.5-2B (0.474).
 
-| модель | дата | общий BPB | gap | отн. gap |
+## Part B table (human − chatgpt, BPB)
+
+| model | date | overall BPB | gap | rel. gap |
 |---|---|---|---|---|
 | gpt2-xl | 2019-11 | 0.694 | 0.362 | 0.516 |
 | gpt-neo-1.3B | 2021-03 | 0.674 | 0.381 | 0.549 |
@@ -34,9 +36,9 @@
 | SmolLM3-3B | 2025-06 | 0.891 | 0.503 | 0.582 |
 | Qwen3.5-2B | 2026-02 | 0.621 | 0.474 | 0.751 |
 
-## Таблица части A (код, fp32, batch=1)
+## Part A table (code, fp32, batch=1)
 
-| модель | дата | BPB человек | gap (среднее по репо) | медианный gap |
+| model | date | human BPB | gap (mean over repos) | median gap |
 |---|---|---|---|---|
 | granite-3.1-2b | 2024-12 | 0.731 | −0.025 | −0.061 |
 | Qwen3-1.7B | 2025-04 | 0.688 | −0.023 | −0.061 |
@@ -48,18 +50,18 @@
 | Qwen3.5-2B | 2026-02 | 0.747 | −0.025 | −0.070 |
 | granite-4.1-3b | 2026-04 | 0.961 | +0.016 | −0.024 |
 
-## Что это значит
+## What it means
 
-- Простая версия «все новые модели привыкают к ИИ-тексту со временем» на наших данных **не подтверждается**: в коде тренда нет, в тексте эффект держится на одном семействе.
-- Но есть **конкретный и интересный сигнал**. Qwen известен тем, что много обучается на синтетических данных (тексты, написанные другими LLM). Модели, которые «ели» больше LLM-текста, находят текст ChatGPT заметно легче. Значит, déjà vu может идти не от календарного времени (загрязнение веба), а от **доли синтетики в обучении**. Это более узкая и более проверяемая гипотеза.
-- Сравнение разных моделей между собой упирается в то, что модели отличаются всем сразу: данными, архитектурой, силой. Чтобы получить чистый ответ, нужен эксперимент, где меняется только одна вещь.
+- The simple version "all new models get used to AI text over time" is **not supported** by our data: no trend on code, and on text the effect rests on one family.
+- But there is a **concrete and interesting signal**. Qwen is known for training on a lot of synthetic data (texts written by other LLMs). Models that "ate" more LLM text find ChatGPT text noticeably easier. So déjà vu may come not from calendar time (web contamination) but from **the share of synthetic data in training**. This is a narrower and more testable hypothesis.
+- Comparing different models with each other runs into the fact that models differ in everything at once: data, architecture, strength. A clean answer needs an experiment where only one thing changes.
 
-## Следующий шаг (предложение): контролируемое дообучение
+## Next step (proposal): controlled continued pretraining
 
-Берём одну маленькую базовую модель (например, Qwen3-0.6B-Base или SmolLM2-360M). Делаем несколько копий и дообучаем каждую на одинаковом объёме данных (например, 50–100M токенов), меняя только источник:
-1. FineWeb, дамп 2021 года (веб до ChatGPT);
-2. FineWeb, дамп 2025 года (веб с ИИ-текстом);
-3. синтетика (например, Cosmopedia, тексты от LLM);
-4. контроль: без дообучения.
+Take one small base model (e.g. Qwen3-0.6B-Base or SmolLM2-360M). Make several copies and continue pretraining each on the same amount of data (e.g. 50–100M tokens), changing only the source:
+1. FineWeb, a 2021 dump (web before ChatGPT);
+2. FineWeb, a 2025 dump (web with AI text);
+3. synthetic data (e.g. Cosmopedia, texts from an LLM);
+4. control: no continued pretraining.
 
-После этого меряем gap на HC3 и на нашем коде. Если копии 2 и 3 сдвигают gap в сторону ИИ сильнее, чем копия 1, это **причинное** доказательство déjà vu, то есть «что именно модель видела, то она и находит лёгким». По оценке это 30–60 CU на A100 или L4.
+Then measure the gap on HC3 and on our code. If copies 2 and 3 shift the gap towards AI more than copy 1, this is **causal** evidence of déjà vu, i.e. "what the model saw is what it finds easy". Estimated cost: 30–60 CU on A100 or L4.

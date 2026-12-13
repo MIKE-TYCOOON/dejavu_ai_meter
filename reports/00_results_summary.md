@@ -1,254 +1,256 @@
-# Déjà vu и AI-метр: сводка всех результатов (11 декабря 2026)
+# Déjà vu and the AI-meter: summary of all results (11 December 2026)
 
-Этот файл самодостаточный: в нём идея, дизайн, все ключевые числа с интервалами, новизна и статус препринта.
+This file is self-contained: the idea, the design, all key numbers with intervals, novelty and preprint status.
 
----
-
-## TL;DR (5 пунктов)
-
-1. **Эффект déjà vu на настоящих LLM.** Если дообучить языковую модель на вебе 2025 года (там уже много текста ChatGPT), а не на вебе 2021 года, текст ChatGPT становится для неё заметно «легче», а человеческий текст почти не меняется. Δgap = **+0.029…+0.034** при шуме **≤0.008**.
-2. **Воспроизводится везде, где проверяли:** 2 размера модели (Pythia-410M и 1.4B), 2 seed, 2 независимых датасета (HC3 и M4).
-3. **Dose-response (доза-ответ):** чем больше доля веба 2025 в обучении, тем сильнее эффект. Кривая **concave**, то есть первые проценты ИИ-текста дают непропорционально большой вклад.
-4. **AI-метр (главный вклад).** Из эффекта сделан инструмент: короткое дообучение маленькой модели на корпусе, и по сдвигу gap оцениваем долю ChatGPT-подобного текста в этом корпусе, **без детектора и без меток**. Слепой тест на 4 спрятанных долях (2/5/15/20%): все 4 истинные доли попали в 80%-интервалы оценки.
-5. **Common Crawl по годам** (оценка метра): 2022 **0.0%**, 2023 **0.9%**, 2024 **8.9%**, 2025 **~11%**. Дамп конца 2022 года (до массового ChatGPT) служит естественным контролем и даёт ноль.
-
-Всё посчитано одним человеком на Google Colab Pro (A100 / L4), без своей GPU. Один прогон стоит примерно 10–15 compute units.
+> Later results (3rd seed of the meter, comparison with the Binoculars detector, genre control) are in `experiments/dv8_ai_meter/RESULT_seed2_binoculars.md` and `experiments/dv9_genre_control/RESULT_genre.md`, and in the README.
 
 ---
 
-## 0. Мини-словарь
+## TL;DR (5 points)
 
-- **BPB (bits per byte)**: сколько бит модели нужно, чтобы закодировать один байт текста. Это нормированный loss. Меньше BPB значит, что текст для модели более предсказуемый, «привычный».
-- **gap** = BPB(человек) − BPB(ChatGPT) на **парах** текстов: один и тот же вопрос, на него есть ответ человека и ответ ChatGPT. Тема зафиксирована, различается только автор. Чем больше gap, тем ChatGPT-текст для модели привычнее относительно человеческого.
-- **Δgap**: изменение gap относительно контрольной модели, дообученной на вебе 2021 года.
-- **Continued pretraining**: дообучение уже обученной модели на новых данных тем же способом, каким её обучали изначально (предсказание следующего токена).
-- **Seed**: начальное значение генератора случайных чисел. Другой seed означает другой порядок данных и другую случайность обучения. Если результат держится на двух seed, это не случайная удача.
-- **95% CI / 80% интервал**: диапазон, в котором с такой вероятностью лежит истинное значение. Здесь считается через **paired bootstrap**: много раз пересэмплируем вопросы с возвращением и смотрим, как гуляет оценка.
-- **Concave-кривая**: растёт, но всё медленнее (как √x). Первые единицы дозы дают больше всего.
-- **Contamination**: утечка тестовых текстов в обучающие данные. Проверяли по совпадению 13-грамм (кусков по 13 слов).
-- **TPR / FPR**: доля правильно пойманных ИИ-текстов / доля людей, ошибочно названных ИИ.
+1. **The déjà vu effect on real LLMs.** If a language model is continued-pretrained on the 2025 web (which already contains a lot of ChatGPT text) rather than the 2021 web, ChatGPT text becomes noticeably "easier" for it, while human text barely changes. Δgap = **+0.029…+0.034** with noise **≤0.008**.
+2. **Replicates wherever we checked:** 2 model sizes (Pythia-410M and 1.4B), 2 seeds, 2 independent datasets (HC3 and M4).
+3. **Dose-response:** the larger the share of 2025 web in training, the stronger the effect. The curve is **concave**, i.e. the first percent of AI text contribute disproportionately much.
+4. **AI-meter (main contribution).** The effect is turned into a tool: briefly continue-pretrain a small model on a corpus, and estimate the share of ChatGPT-like text in that corpus from the gap shift, **without a detector and without labels**. Blind test on 4 hidden shares (2/5/15/20%): all 4 true shares fall inside the 80% intervals of the estimate.
+5. **Common Crawl by year** (meter estimate): 2022 **0.0%**, 2023 **0.9%**, 2024 **8.9%**, 2025 **~11%**. The late-2022 dump (before mass ChatGPT use) serves as a natural control and gives zero.
+
+Everything was computed by one person on Google Colab Pro (A100 / L4), without an own GPU. One run costs about 10–15 compute units.
 
 ---
 
-## 1. Идея
+## 0. Mini glossary
 
-После выхода ChatGPT (30 ноября 2022) веб быстро наполняется ИИ-текстом. Модели, которые учатся на свежем вебе, видят этот стиль много раз. Гипотеза: такие модели начинают находить ChatGPT-текст **«знакомым»**, то есть предсказывают его легче, чем человеческий текст на ту же тему. Это мы и называем **déjà vu**.
-
-Почему это важно:
-- Pretraining loss сейчас используют как общую метрику прогресса моделей. Если loss на ИИ-текстах падает просто потому, что модель видела много похожего, часть «прогресса» может быть артефактом данных (гипотеза Hofmann, arXiv 2612.10008, проверена только на картинках).
-- Если эффект измерим и монотонен по доле ИИ-текста, его можно **обратить**: по силе эффекта оценить, сколько ИИ-текста в корпусе. Так появился AI-метр.
-
----
-
-## 2. Дизайн: эксперимент, а не корреляция
-
-Мы **не** сравниваем готовые модели разных лет: у них отличается всё сразу (архитектура, данные, размер). Вместо этого:
-
-- Берём **одну** модель: **Pythia-deduped** (обучена на The Pile, это данные до 2021 года, ИИ-текста она не видела).
-- Делаем несколько копий и дообучаем каждую на своём куске веба. **Всё одинаковое** (веса, LR, число токенов, seed, порядок батчей), **меняется только источник данных**:
-  - `web21a`: FineWeb CC-MAIN-2021-10 (до ChatGPT);
-  - `web21b`: FineWeb CC-MAIN-2021-43 (тоже до ChatGPT). Это **контроль шума**: насколько меняется результат, если взять просто другой кусок веба;
-  - `web25`: FineWeb CC-MAIN-2025-26 (июнь 2025);
-  - `synth`: Cosmopedia (тексты, целиком сгенерированные LLM Mixtral). Это контроль «чистая синтетика».
-- Это **causal design**: разница между web25 и web21 вызвана данными, а не чем-то ещё. Шум оцениваем прямо (web21a против web21b, seed 0 против seed 1).
-
-**Eval-датасеты (пары человек / ChatGPT на один и тот же вопрос):**
-- **HC3**: 900 пар, ответы ChatGPT от декабря 2022 (домены open_qa, wiki_csai, reddit_eli5).
-- **M4** (Wang et al., EACL 2024): 900 пар, gpt-3.5-turbo весны 2023, домены arXiv abstracts / WikiHow / Wikipedia по 300 пар. Это другие домены и другая версия ChatGPT, чем у HC3.
-
-**Contamination проверена:** доля 13-грамм HC3 в обучающих данных ≤0.06%, M4 ≤0.013%, причём веб 2025 не «грязнее» веба 2021. Эффект не объясняется дословной утечкой eval-текстов.
+- **BPB (bits per byte)**: how many bits the model needs to encode one byte of text. A normalized loss. Lower BPB means the text is more predictable, more "familiar" to the model.
+- **gap** = BPB(human) − BPB(ChatGPT) on **pairs** of texts: the same question has a human answer and a ChatGPT answer. The topic is fixed, only the author differs. The larger the gap, the more familiar ChatGPT text is to the model relative to human text.
+- **Δgap**: change of the gap relative to the control model continued-pretrained on the 2021 web.
+- **Continued pretraining**: further training of an already trained model on new data in the same way it was originally trained (next-token prediction).
+- **Seed**: the initial value of the random number generator. Another seed means another data order and other training randomness. If a result holds on two seeds, it is not a lucky accident.
+- **95% CI / 80% interval**: the range in which the true value lies with that probability. Computed here with a **paired bootstrap**: resample questions with replacement many times and see how much the estimate moves.
+- **Concave curve**: grows, but ever more slowly (like √x). The first units of dose give the most.
+- **Contamination**: leakage of test texts into the training data. Checked by matching 13-grams (13-word pieces).
+- **TPR / FPR**: share of AI texts correctly caught / share of humans wrongly flagged as AI.
 
 ---
 
-## 3. Результат 1: эффект déjà vu есть и стабилен
+## 1. Idea
 
-Δgap = web25 минус web21, paired bootstrap по вопросам, 95% CI:
+After the release of ChatGPT (30 November 2022) the web quickly fills with AI text. Models trained on the fresh web see this style many times. Hypothesis: such models start to find ChatGPT text **"familiar"**, i.e. they predict it more easily than human text on the same topic. This is what we call **déjà vu**.
 
-| проверка | Δgap web25 | шум (другой кусок веба 2021 или другой seed) |
+Why it matters:
+- Pretraining loss is now used as a general metric of model progress. If loss on AI text falls simply because the model has seen a lot of similar text, part of the "progress" may be a data artifact (Hofmann's hypothesis, arXiv 2612.10008, tested only on images).
+- If the effect is measurable and monotone in the share of AI text, it can be **inverted**: from the strength of the effect we can estimate how much AI text a corpus contains. This is how the AI-meter came about.
+
+---
+
+## 2. Design: an experiment, not a correlation
+
+We do **not** compare existing models from different years: they differ in everything at once (architecture, data, size). Instead:
+
+- Take **one** model: **Pythia-deduped** (trained on The Pile, pre-2021 data; it has not seen AI text).
+- Make several copies and continue-pretrain each on its own slice of web. **Everything is identical** (weights, LR, number of tokens, seed, batch order); **only the data source changes**:
+  - `web21a`: FineWeb CC-MAIN-2021-10 (before ChatGPT);
+  - `web21b`: FineWeb CC-MAIN-2021-43 (also before ChatGPT). This is the **noise control**: how much the result changes if we just take another slice of web;
+  - `web25`: FineWeb CC-MAIN-2025-26 (June 2025);
+  - `synth`: Cosmopedia (texts generated entirely by the LLM Mixtral). The "pure synthetic data" control.
+- This is a **causal design**: the difference between web25 and web21 is caused by the data and nothing else. Noise is estimated directly (web21a vs web21b, seed 0 vs seed 1).
+
+**Eval datasets (human / ChatGPT pairs for the same question):**
+- **HC3**: 900 pairs, ChatGPT answers from December 2022 (domains open_qa, wiki_csai, reddit_eli5).
+- **M4** (Wang et al., EACL 2024): 900 pairs, gpt-3.5-turbo from spring 2023, domains arXiv abstracts / WikiHow / Wikipedia, 300 pairs each. Different domains and a different ChatGPT version than HC3.
+
+**Contamination checked:** the share of HC3 13-grams in the training data is ≤0.06%, M4 ≤0.013%, and the 2025 web is not "dirtier" than the 2021 web. The effect is not explained by verbatim leakage of eval texts.
+
+---
+
+## 3. Result 1: the déjà vu effect exists and is stable
+
+Δgap = web25 minus web21, paired bootstrap over questions, 95% CI:
+
+| check | Δgap web25 | noise (another 2021 slice or another seed) |
 |---|---|---|
-| Pythia-410M, 40M токенов, HC3 | **+0.030** [0.028, 0.033] | +0.001 [−0.001, +0.003] |
-| Pythia-1.4B, 20M токенов, seed 0, HC3 | **+0.029** [0.028, 0.031] | 0.008 |
-| Pythia-1.4B, seed 1 + другие шарды данных, HC3 | **+0.034** [0.033, 0.036] | +0.0004 (seed 1 против seed 0) |
-| Pythia-410M, 20M токенов, второй датасет **M4** | **+0.020** [0.018, 0.021] | 0.002 |
+| Pythia-410M, 40M tokens, HC3 | **+0.030** [0.028, 0.033] | +0.001 [−0.001, +0.003] |
+| Pythia-1.4B, 20M tokens, seed 0, HC3 | **+0.029** [0.028, 0.031] | 0.008 |
+| Pythia-1.4B, seed 1 + other data shards, HC3 | **+0.034** [0.033, 0.036] | +0.0004 (seed 1 vs seed 0) |
+| Pythia-410M, 20M tokens, second dataset **M4** | **+0.020** [0.018, 0.021] | 0.002 |
 
-Итог: **2 размера модели × 2 seed × 2 датасета**, везде тот же знак и почти тот же размер. Эффект в 4–10+ раз больше шума. На M4 эффект положительный во всех трёх доменах (arXiv, WikiHow, Wikipedia).
+Bottom line: **2 model sizes × 2 seeds × 2 datasets**, everywhere the same sign and almost the same size. The effect is 4–10+× larger than the noise. On M4 the effect is positive in all three domains (arXiv, WikiHow, Wikipedia).
 
-Эффект появляется уже после первых 10M токенов (410M: +0.019) и дальше держится: +0.020, +0.025, +0.030, +0.030 на 10/20/30/40M токенов.
+The effect appears already after the first 10M tokens (410M: +0.019) and then holds: +0.020, +0.025, +0.030, +0.030 at 10/20/30/40M tokens.
 
-### Механизм: модель именно привыкает к ChatGPT, а не портится
+### Mechanism: the model gets used to ChatGPT, it does not degrade
 
-Разложение gap на две части (к среднему веток 2021 года):
+Decomposition of the gap into two parts (relative to the mean of the 2021 arms):
 
-| модель | ChatGPT-текст, ΔBPB | человеческий текст, ΔBPB | интерпретация |
+| model | ChatGPT text, ΔBPB | human text, ΔBPB | interpretation |
 |---|---|---|---|
-| 410M web25 | **−0.024** (стал легче) | +0.006 (почти без изменений) | **déjà vu: привыкание к ChatGPT** |
-| 1.4B web25 | **−0.024** [−0.025, −0.023] | +0.006 [+0.004, +0.007] | то же, почти 1:1 |
-| 410M synth | −0.004 | **+0.176** (стал сильно труднее) | отчуждение от человеческого текста |
-| 1.4B synth | −0.026 | **+0.128** | то же, чуть слабее у большей модели |
+| 410M web25 | **−0.024** (easier) | +0.006 (almost unchanged) | **déjà vu: habituation to ChatGPT** |
+| 1.4B web25 | **−0.024** [−0.025, −0.023] | +0.006 [+0.004, +0.007] | the same, almost 1:1 |
+| 410M synth | −0.004 | **+0.176** (much harder) | estrangement from human text |
+| 1.4B synth | −0.026 | **+0.128** | the same, a bit weaker in the larger model |
 
-То есть «ИИ-данные в обучении» дают **два разных механизма**, и наш дизайн их различает:
-1. **Déjà vu (привыкание):** ИИ-текст становится легче, человеческий не страдает. Это даёт реальный веб 2025.
-2. **Отчуждение от человека:** человеческий текст становится труднее. Это даёт чистая синтетика.
+So "AI data in training" produce **two different mechanisms**, and our design tells them apart:
+1. **Déjà vu (habituation):** AI text gets easier, human text does not suffer. The real 2025 web produces this.
+2. **Estrangement from human text:** human text gets harder. Pure synthetic data produce this.
 
-Та же картина в log-ratio (mean log(BPB_человек / BPB_ChatGPT), мера, не зависящая от общего уровня loss): 410M web25 **+0.048** [0.045, 0.050], 1.4B web25 **+0.057** [0.054, 0.059]; контроль web21a/web21b ±0.003…0.005.
+The same picture in the log-ratio (mean log(BPB_human / BPB_ChatGPT), a measure independent of the overall loss level): 410M web25 **+0.048** [0.045, 0.050], 1.4B web25 **+0.057** [0.054, 0.059]; control web21a/web21b ±0.003…0.005.
 
 ---
 
-## 4. Результат 2: dose-response (доза-ответ)
+## 4. Result 2: dose-response
 
-Смешивали веб 2021 и веб 2025 в долях 0 / 10 / 25 / 50 / 100% (по документам). Pythia-410M, 20M токенов на точку, **2 seed**. Плюс точка «0%, но из другого дампа 2021» как оценка шума.
+We mixed the 2021 and 2025 web in shares 0 / 10 / 25 / 50 / 100% (by documents). Pythia-410M, 20M tokens per point, **2 seeds**. Plus a point "0%, but from another 2021 dump" as a noise estimate.
 
-Δgap к точке 0% того же seed (seed 0 / seed 1 / среднее):
+Δgap relative to the 0% point of the same seed (seed 0 / seed 1 / mean):
 
-| доля web25 | HC3 | M4 |
+| share of web25 | HC3 | M4 |
 |---|---|---|
-| 0% (другой дамп 2021, шум) | +0.0003 / +0.0046 / +0.0024 | −0.0019 / +0.0047 / +0.0014 |
+| 0% (other 2021 dump, noise) | +0.0003 / +0.0046 / +0.0024 | −0.0019 / +0.0047 / +0.0014 |
 | 10% | +0.0044 / +0.0054 / +0.0049 | +0.0062 / +0.0063 / +0.0063 |
 | 25% | +0.0123 / +0.0173 / +0.0148 | +0.0115 / +0.0120 / +0.0117 |
 | 50% | +0.0122 / +0.0137 / +0.0130 | +0.0133 / +0.0162 / +0.0148 |
 | 100% | +0.0221 / +0.0312 / **+0.0267** | +0.0187 / +0.0239 / **+0.0213** |
 
-- Все точки 10–100% положительные на обоих seed и обоих датасетах.
-- **Форма concave:** подгонка √доля описывает точки в 2.7–14 раз лучше прямой (по SSE). На M4 √доля подходит почти идеально (SSE 1.5e-6 против 63e-6 у прямой). При 10% набирается 19–37% полного эффекта, при 50% уже 55–82%. **Порога нет**: даже небольшая примесь ИИ-веба уже сдвигает модель.
-- Чувствительность: 10% на грани шума, ≥25% видно уверенно.
+- All points 10–100% are positive on both seeds and both datasets.
+- **Concave shape:** a √share fit describes the points 2.7–14× better than a line (by SSE). On M4 √share fits almost perfectly (SSE 1.5e-6 vs 63e-6 for a line). At 10% the curve reaches 19–37% of the full effect, at 50% already 55–82%. **There is no threshold**: even a small admixture of AI web already shifts the model.
+- Sensitivity: 10% is borderline with noise, ≥25% is clearly visible.
 
 ---
 
-## 5. Результат 3 (главный): AI-метр для обучающих данных
+## 5. Result 3 (main): an AI-meter for training data
 
-### Как работает
-1. Берём корпус, который хотим проверить. Дообучаем на нём Pythia-410M на **20M токенов** (~15 минут на A100).
-2. Меряем gap на 900 парах HC3 + 900 парах M4. Δgap = разница с моделью, дообученной на чистом вебе 2021 года.
-3. Переводим Δgap в долю по **калибровочной кривой**. Кривую получили, подмешивая к вебу 2021 года известную долю **чистого ChatGPT-текста** (ответы gpt-3.5-turbo из UltraChat 200k).
+### How it works
+1. Take the corpus to be checked. Continue-pretrain Pythia-410M on it for **20M tokens** (~15 minutes on A100).
+2. Measure the gap on 900 HC3 pairs + 900 M4 pairs. Δgap = difference from a model continued-pretrained on clean 2021 web.
+3. Convert Δgap into a share with a **calibration curve**. The curve was obtained by mixing a known share of **pure ChatGPT text** (gpt-3.5-turbo answers from UltraChat 200k) into the 2021 web.
 
-Метру не нужны ни детектор, ни метки, ни ручные списки слов. Он меряет именно то, что важно для обучения: **насколько этот корпус сдвинет модель в сторону ChatGPT-стиля**.
+The meter needs no detector, no labels and no hand-made word lists. It measures exactly what matters for training: **how much this corpus will shift a model towards the ChatGPT style**.
 
-### Калибровка (Δgap, среднее HC3 и M4, 2 seed)
+### Calibration (Δgap, mean of HC3 and M4, 2 seeds)
 
-| доля ChatGPT-текста | 1% | 3% | 10% | 30% |
+| share of ChatGPT text | 1% | 3% | 10% | 30% |
 |---|---|---|---|---|
 | seed 0 | +0.0108 | +0.0146 | +0.0219 | +0.0416 |
 | seed 1 | +0.0078 | +0.0083 | +0.0167 | +0.0341 |
-| **среднее** | **+0.0093** | **+0.0114** | **+0.0193** | **+0.0378** |
+| **mean** | **+0.0093** | **+0.0114** | **+0.0193** | **+0.0378** |
 
-Кривая монотонная и сильно concave: уже 1% чистого ChatGPT-текста даёт около половины эффекта от 10%. Поэтому метр чувствителен именно к малым долям, а это самый практичный диапазон.
+The curve is monotone and strongly concave: already 1% of pure ChatGPT text gives about half the effect of 10%. So the meter is sensitive precisely to small shares, which is the most practical range.
 
-### Слепой тест (истинную долю знали только мы)
+### Blind test (only we knew the true share)
 
-Калибровка по среднему двух seed, 80%-интервал учитывает разброс по вопросам и шум «прогон к прогону»:
+Calibration on the mean of two seeds; the 80% interval includes the spread over questions and run-to-run noise:
 
-| спрятано | оценка метра [80%] | по seed |
+| hidden | meter estimate [80%] | per seed |
 |---|---|---|
-| 2% | 1.0% [0.3, 4.2] | 1.0 (только seed 1) |
+| 2% | 1.0% [0.3, 4.2] | 1.0 (seed 1 only) |
 | 5% | **6.2%** [2.9, 10.1] | 6.5 / 5.8 |
-| 15% | **17.1%** [12.6, 21.3] | 17.1 (только seed 1) |
+| 15% | **17.1%** [12.6, 21.3] | 17.1 (seed 1 only) |
 | 20% | **19.6%** [15.9, 23.8] | 24.1 / 15.6 |
 
-**Все 4 истинные доли попали в 80%-интервалы.** Ниже ~3% метр уверенно отличает «почти ноль» от «немного», но точную долю там не даёт.
+**All 4 true shares fall inside the 80% intervals.** Below ~3% the meter reliably separates "almost zero" from "a little", but does not give a precise share there.
 
-### Реальный Common Crawl (FineWeb) по годам
+### Real Common Crawl (FineWeb) by year
 
-| дамп | Δgap | оценка доли [80%] | по seed |
+| dump | Δgap | share estimate [80%] | per seed |
 |---|---|---|---|
-| CC-MAIN-2022-49 (ноябрь–декабрь 2022, ChatGPT вышел 30.11) | +0.0017 | **0.0%** [0.0, 0.3] | 0.3 / 0.0 |
+| CC-MAIN-2022-49 (Nov–Dec 2022, ChatGPT released Nov 30) | +0.0017 | **0.0%** [0.0, 0.3] | 0.3 / 0.0 |
 | CC-MAIN-2023-50 | +0.0089 | **0.9%** [0.4, 3.4] | 4.0 / 0.3 |
 | CC-MAIN-2024-51 | +0.0183 | **8.9%** [5.5, 12.5] | 13.3 / 4.4 |
-| CC-MAIN-2025-26 (один seed, из прогона dose-response) | +0.0204 | **~11%** | — |
+| CC-MAIN-2025-26 (one seed, from the dose-response run) | +0.0204 | **~11%** | — |
 
-- **Дамп 2022 = естественный контроль:** почти ноль. Значит, «просто другой год веба» (другие темы, новости) сам по себе большого сдвига не даёт.
-- Рост 2022 → 2023 → 2024 → 2025 совпадает с тем, как ChatGPT-текст распространялся в вебе.
-- **Сверка с независимой оценкой.** Russell et al. (2609.40295) меряют долю ИИ-текста в фильтрованном вебе детектором Pangram: июнь 2024 **10.1%**, июнь 2025 **16.1%**. Наш 2024 (8.9%, дамп декабря 2024) того же порядка. В 2025 у нас меньше (~11% против 16%). Главная гипотеза: метр откалиброван на gpt-3.5, поэтому меряет «эквивалент gpt-3.5», а тексты новых моделей (GPT-4o, Claude, Llama-3) могут сдвигать gap слабее.
+- **The 2022 dump is a natural control:** almost zero. So "just another year of web" (other topics, news) does not produce a large shift by itself.
+- The growth 2022 → 2023 → 2024 → 2025 matches how ChatGPT text spread through the web.
+- **Cross-check with an independent estimate.** Russell et al. (2609.40295) measure the AI share of filtered web with the Pangram detector: June 2024 **10.1%**, June 2025 **16.1%**. Our 2024 (8.9%, December 2024 dump) is of the same order. For 2025 ours is lower (~11% vs 16%). Main hypothesis: the meter is calibrated on gpt-3.5, so it measures a "gpt-3.5 equivalent", and text from newer models (GPT-4o, Claude, Llama-3) may shift the gap less.
 
-### Сравнение с baseline «маркерные слова» (CPU, 5000 документов на дамп)
+### Comparison with a "marker words" baseline (CPU, 5000 documents per dump)
 
-Самый очевидный конкурент метра: считать частоту «ИИ-слов» и «ИИ-фраз» (подход в духе Liang et al.).
+The most obvious competitor of the meter: count the frequency of "AI words" and "AI phrases" (in the spirit of Liang et al.).
 
-| метод | 2022 | 2023 | 2024 | 2025 |
+| method | 2022 | 2023 | 2024 | 2025 |
 |---|---|---|---|---|
-| **AI-метр** | 0.0% | 0.9% | 8.9% | ~11% |
-| маркерные **слова** (delve, tapestry, meticulous…) | −0.6% | 29% | 79% | 95% |
-| маркерные **фразы** («it is important to note», «in conclusion», «as an AI language model»…) | 0.0% | 4.2% | 5.1% | 7.4% |
+| **AI-meter** | 0.0% | 0.9% | 8.9% | ~11% |
+| marker **words** (delve, tapestry, meticulous…) | −0.6% | 29% | 79% | 95% |
+| marker **phrases** ("it is important to note", "in conclusion", "as an AI language model"…) | 0.0% | 4.2% | 5.1% | 7.4% |
 
-- **Счётчик слов ломается полностью** (95% в 2025 явно неправда): люди сами начали писать «delve» и т.п., плюс меняются темы. Наивный словарь не отличает ИИ-текст от дрейфа языка.
-- **Счётчик фраз** даёт числа того же порядка, что метр (честно говоря, сопоставимые). Преимущества метра: (1) не нужны вручную подобранные маркеры; (2) он **проверен слепым тестом** на известных долях, а фразовый счётчик так не валидируется (на искусственной смеси он линеен по построению); (3) метр меряет прямо **сдвиг модели**, то есть то, ради чего вообще важна доля ИИ-текста в обучающих данных.
-
----
-
-## 6. Побочные находки (применения déjà vu)
-
-**a) Perplexity-детекторы ИИ-текста дрейфуют вместе с данными модели-наблюдателя.** Детектор вида «низкий BPB = ИИ» с порогом, откалиброванным на модели web21 при FPR 1%:
-- 410M: модель web25 ловит на **+9.4 п.п.** больше ChatGPT-текстов [+7.7, +11.3], FPR на людях не меняется (+0.1 [−0.2, +0.5]).
-- 1.4B: **+11.8 п.п.** [+9.9, +13.9], FPR +0.1 [−0.2, +0.3].
-- Синтетика ломает калибровку порога: при пороге FPR 5% у synth FPR падает до 1.6–1.8%. Вывод: **порог детектора нельзя переносить между версиями модели**, даже если архитектура та же.
-- Отдельный «diff-детектор» log(BPB_web21 / BPB_web25) сам по себе отделяет ChatGPT от человека: AUROC **0.89** (410M) и **0.92** (1.4B), контроль web21a/web21b 0.58–0.61.
-
-**b) Bias в «ничьих».** Берём пары, где до дообучения модель почти не различала человека и ChatGPT (|ΔBPB| маленький). После web25 модель считает ChatGPT-текст более вероятным в **70–82%** таких пар, контроль (другой кусок 2021) **52–57%**, synth 93–96%. То есть привыкание к ChatGPT напрямую превращается в предпочтение ChatGPT-текста.
+- **The word counter breaks completely** (95% in 2025 is clearly wrong): people themselves started writing "delve" etc., plus topics change. A naive word list cannot tell AI text from language drift.
+- **The phrase counter** gives numbers of the same order as the meter (honestly, comparable). Advantages of the meter: (1) no hand-picked markers are needed; (2) it is **validated by a blind test** on known shares, while the phrase counter cannot be validated this way (on an artificial mixture it is linear by construction); (3) the meter directly measures the **shift of the model**, which is why the AI share of training data matters in the first place.
 
 ---
 
-## 7. Новизна (поиск по arXiv и вебу 10–11 декабря 2026)
+## 6. Side findings (applications of déjà vu)
 
-| работа | что делают | чем отличаемся мы |
+**a) Perplexity detectors of AI text drift together with the data of the observer model.** A detector of the form "low BPB = AI" with a threshold calibrated on the web21 model at FPR 1%:
+- 410M: the web25 model catches **+9.4 pp** more ChatGPT texts [+7.7, +11.3], FPR on humans unchanged (+0.1 [−0.2, +0.5]).
+- 1.4B: **+11.8 pp** [+9.9, +13.9], FPR +0.1 [−0.2, +0.3].
+- Synthetic data break the threshold calibration: with the FPR 5% threshold, synth's FPR falls to 1.6–1.8%. Takeaway: **a detector threshold cannot be transferred between model versions**, even with the same architecture.
+- A separate "diff detector" log(BPB_web21 / BPB_web25) by itself separates ChatGPT from humans: AUROC **0.89** (410M) and **0.92** (1.4B), control web21a/web21b 0.58–0.61.
+
+**b) Bias on "ties".** Take pairs where, before continued pretraining, the model barely distinguished the human and ChatGPT text (small |ΔBPB|). After web25 the model finds the ChatGPT text more likely in **70–82%** of these pairs; the control (another 2021 slice) gives **52–57%**, synth 93–96%. So habituation to ChatGPT turns directly into a preference for ChatGPT text.
+
+---
+
+## 7. Novelty (arXiv and web search, 10–11 December 2026)
+
+| work | what they do | how we differ |
 |---|---|---|
-| **Hofmann, Déjà Vu in the Loss Curve** (2612.10008, 6 дек 2026) | Гипотеза «loss падает, потому что в eval есть выходы моделей». Проверено только на картинках. | Первая проверка на настоящих LLM и настоящем веб-тексте. |
-| **Russell et al., How Much Is an AI Token Worth?** (2609.40295, сен 2026, UMD + Pangram) — **главный близкий конкурент** | 800 моделей 20M–973M **с нуля** на смесях человек/ИИ, метки ставит детектор Pangram. ИИ-текст делает ИИ-текст легче; human loss растёт при ≥20 токенов на параметр; смешанная validation прячет вред. | (а) **готовые** модели + continued pretraining на **естественных дампах без меток**; (б) **парный** eval (тема зафиксирована); (в) **обратная задача: из сдвига loss оцениваем долю** (метр). Метр они не делают, долю меряют только детектором. |
-| Visokay et al. (2610.36631), DeGenTWeb (2605.00087) | Доля ИИ-страниц в Common Crawl по детекторам (Pangram, Binoculars). | Мы меряем не «сколько страниц похожи на ИИ», а сколько ИИ-текста **по его действию на модель**. |
-| Liang et al. (2403.07183, 2404.01268) | Доля ИИ-правки по частоте слов. | Это наш baseline (раздел 5); счётчик слов на вебе ломается. |
-| SynthSentry (2609.12353) | Ранжирует корпуса по «загрязнённости синтетикой». | Мы даём долю в процентах с интервалом и калибровкой. |
-| LLMSurgeon (2605.30348), Data Mixture Inference (2407.16607) | Восстанавливают состав данных готовой модели. | Идейно близко, но задача обратная: мы смотрим на корпус, а не на модель. |
+| **Hofmann, Déjà Vu in the Loss Curve** (2612.10008, 6 Dec 2026) | Hypothesis "loss falls because the eval set contains model outputs". Tested only on images. | The first test on real LLMs and real web text. |
+| **Russell et al., How Much Is an AI Token Worth?** (2609.40295, Sep 2026, UMD + Pangram), **the main close competitor** | 800 models of 20M–973M **from scratch** on human/AI mixtures, labels from the Pangram detector. AI text makes AI text easier; human loss grows at ≥20 tokens per parameter; a mixed validation set hides the harm. | (a) **pretrained** models + continued pretraining on **natural dumps without labels**; (b) **paired** eval (topic fixed); (c) **the inverse problem: estimating the share from the loss shift** (the meter). They do not build a meter; they measure the share only with a detector. |
+| Visokay et al. (2610.36631), DeGenTWeb (2605.00087) | Share of AI pages in Common Crawl by detectors (Pangram, Binoculars). | We measure not "how many pages look like AI", but how much AI text there is **by its effect on a model**. |
+| Liang et al. (2403.07183, 2404.01268) | Share of AI editing from word frequencies. | This is our baseline (section 5); the word counter breaks on the web. |
+| SynthSentry (2609.12353) | Ranks corpora by "synthetic contamination". | We give a share in percent with an interval and a calibration. |
+| LLMSurgeon (2605.30348), Data Mixture Inference (2407.16607) | Recover the data composition of a finished model. | Conceptually close, but the problem is reversed: we look at a corpus, not at a model. |
 
-**Вердикт:**
-- **AI-метр (доля ИИ-текста по сдвигу loss после дообучения) — новое.** Похожего метода не нашли.
-- **Déjà vu на тексте — частично новое:** первая проверка гипотезы Hofmann на LLM; направление эффекта близко к Russell, но у нас естественные дампы без меток, готовые модели и парный eval.
-- **Dose-response на естественной смеси с concave-формой** пока нигде не описан, но отдельным вкладом слабоват; это основа метра.
-- Вред синтетики (Cosmopedia) для человеческого текста уже известен (Russell, Kang et al., model collapse). Используем только как контроль.
+**Verdict:**
+- **The AI-meter (share of AI text from the loss shift after continued pretraining) is new.** No similar method found.
+- **Déjà vu on text is partly new:** the first test of Hofmann's hypothesis on LLMs; the direction of the effect is close to Russell, but we use natural unlabeled dumps, pretrained models and paired eval.
+- **Dose-response on a natural mixture with a concave shape** is not described anywhere yet, but is weak as a standalone contribution; it is the basis of the meter.
+- The harm of synthetic data (Cosmopedia) to human text is already known (Russell, Kang et al., model collapse). Used only as a control.
 
-**Рамка статьи:** «Label-free (без детектора) измерение ИИ-текста в корпусе по тому, как корпус меняет модель». Déjà vu = механизм и проверка Hofmann на LLM. Метр = главный вклад. Russell цитируем как дополняющую работу с контролируемыми смесями и детекторными метками.
+**Framing of the paper:** "Label-free (detector-free) measurement of AI text in a corpus by how the corpus changes a model". Déjà vu = the mechanism and a test of Hofmann on LLMs. The meter = the main contribution. Russell is cited as complementary work with controlled mixtures and detector labels.
 
-**Про кажущееся противоречие с Russell** (у них human loss растёт, у нас нет): это разные режимы. У них обучение с нуля при ≥20 токенов на параметр, у нас короткое дообучение (20–40M токенов) уже обученной модели. В статье это объясняется одним абзацем.
-
----
-
-## 8. Статус препринта (цель: arXiv до воскресенья 13 декабря 2026)
-
-**Готово (эксперименты и числа):**
-- Причинный эффект déjà vu: 2 размера, 2 seed, 2 датасета, контроль шума, contamination, разложение механизма.
-- Dose-response: 5 доз × 2 seed × 2 датасета.
-- AI-метр: калибровка на 2 seed, слепой тест 4 точки (все в интервалах), Common Crawl 2022–2025, baseline маркерных слов.
-- Побочные: дрейф perplexity-детекторов, bias в «ничьих».
-- Проверка новизны и список related work.
-
-**Не готово:**
-- **Текст статьи** (есть отчёты и таблицы, рукописи пока нет).
-- **Сравнение метра с ML-детектором** (Open Pangram или Binoculars) на тех же дампах 2022–2025. Это первое, что спросит рецензент. Дёшево: инференс детектора на ~5–10k документов на дамп.
-- (Желательно, можно во вторую статью) **матрица генераторов**: калибровка текстами других моделей (Llama, Claude, GPT-4o), чтобы проверить, насколько метр переносится и объяснить расхождение 2025 с Pangram.
-
-**Предлагаемый план первой статьи (сфокусированная):**
-1. Introduction: веб наполняется ИИ-текстом; loss как метрика прогресса; гипотеза Hofmann.
-2. Causal design (continued pretraining на дампах разных лет).
-3. Déjà vu: эффект + механизм + dose-response.
-4. AI-метр: калибровка, слепой тест, Common Crawl по годам, сравнение с маркерными словами и детектором.
-5. Применения: дрейф детекторов, bias.
-6. Limitations и related work.
+**On the apparent contradiction with Russell** (their human loss grows, ours does not): these are different regimes. They train from scratch at ≥20 tokens per parameter; we do short continued pretraining (20–40M tokens) of an already trained model. The paper explains this in one paragraph.
 
 ---
 
-## 9. Оговорки (честно)
+## 8. Preprint status (goal: arXiv by Sunday 13 December 2026)
 
-- **Единицы метра** — «эквивалент ChatGPT-3.5 (UltraChat)», а не буквальная доля любого ИИ-текста. Тексты других моделей и ИИ-текст, отредактированный людьми, метр может видеть слабее или сильнее. Не проверено.
-- **Шум одного прогона большой.** Seed 1 систематически даёт меньший Δgap, чем seed 0 (на 30%: 0.034 против 0.042). Оценки отдельных seed для дампов расходятся (2024: 13.3% против 4.4%). Для числа по одному корпусу нужно ≥2 seed. Точка 2025 пока на одном seed.
-- **Веб разных лет отличается и темами**, а не только ИИ-текстом. Контроль 2022 ≈ 0 показывает, что этот вклад мал, но не исключает его полностью.
-- **Масштаб:** модели 410M и 1.4B, дообучение 20–40M токенов. Для 1.4B нет dose-response и метра.
-- **Scope:** естественный язык. Веб почти не содержит кода, поэтому для кода нужен отдельный дизайн; в эту работу код не входит.
-- Человеческие тексты M4 (Wikipedia, arXiv) могла видеть Pythia в The Pile. Это одинаково для всех веток, поэтому сравниваем только Δ.
+**Done (experiments and numbers):**
+- Causal déjà vu effect: 2 sizes, 2 seeds, 2 datasets, noise control, contamination, mechanism decomposition.
+- Dose-response: 5 doses × 2 seeds × 2 datasets.
+- AI-meter: calibration on 2 seeds, blind test with 4 points (all inside the intervals), Common Crawl 2022–2025, marker-word baseline.
+- Side results: drift of perplexity detectors, bias on "ties".
+- Novelty check and a related-work list.
+
+**Not done:**
+- **The paper text** (reports and tables exist, no manuscript yet).
+- **Comparison of the meter with an ML detector** (Open Pangram or Binoculars) on the same 2022–2025 dumps. This is the reviewer's first question. Cheap: detector inference on ~5–10k documents per dump.
+- (Desirable, may go to a second paper) **a generator matrix**: calibration with texts of other models (Llama, Claude, GPT-4o), to check how well the meter transfers and to explain the 2025 discrepancy with Pangram.
+
+**Proposed plan of the first (focused) paper:**
+1. Introduction: the web fills with AI text; loss as a progress metric; Hofmann's hypothesis.
+2. Causal design (continued pretraining on dumps from different years).
+3. Déjà vu: effect + mechanism + dose-response.
+4. AI-meter: calibration, blind test, Common Crawl by year, comparison with marker words and a detector.
+5. Applications: detector drift, bias.
+6. Limitations and related work.
 
 ---
 
-## 10. Технические детали для воспроизведения
+## 9. Caveats (honestly)
 
-- Модели: `EleutherAI/pythia-410m-deduped`, `EleutherAI/pythia-1.4b-deduped`.
-- Данные: FineWeb (CC-MAIN-2021-10, 2021-43, 2022-49, 2023-50, 2024-51, 2025-26), Cosmopedia web_samples_v2, UltraChat 200k (калибровка метра), HC3, M4.
-- 410M: LR 1e-4, cosine, 32k токенов на шаг, 20–40M токенов. 1.4B: AdamW8bit, 20M токенов.
-- Метрики: BPB по парам, gap, log-ratio; paired bootstrap по вопросам; шум оценивался отдельными дампами 2021 и вторым seed.
-- Железо: Colab Pro, A100 / L4. Метр: ~15 минут A100 на один корпус. Один эксперимент (4–12 точек): 10–15 compute units.
-- Все ноутбуки с выводом (строки `SCORES`) и скрипты анализа лежат в этом репозитории: `experiments/` (ноутбуки) и `analysis/` (скрипты).
+- **Meter units** are "ChatGPT-3.5 equivalent (UltraChat)", not a literal share of any AI text. The meter may see texts of other models and human-edited AI text more weakly or more strongly. Not tested.
+- **Single-run noise is large.** Seed 1 systematically gives a smaller Δgap than seed 0 (at 30%: 0.034 vs 0.042). Single-seed estimates for dumps disagree (2024: 13.3% vs 4.4%). A number for one corpus needs ≥2 seeds. The 2025 point is still on one seed.
+- **Web from different years also differs in topics**, not only in AI text. The 2022 ≈ 0 control shows this contribution is small, but does not rule it out completely.
+- **Scale:** 410M and 1.4B models, 20–40M tokens of continued pretraining. No dose-response and no meter for 1.4B.
+- **Scope:** natural language. The web contains almost no code, so code needs a separate design; code is not part of this work.
+- Pythia may have seen the M4 human texts (Wikipedia, arXiv) in The Pile. This is the same for all arms, so we only compare Δ.
+
+---
+
+## 10. Technical details for reproduction
+
+- Models: `EleutherAI/pythia-410m-deduped`, `EleutherAI/pythia-1.4b-deduped`.
+- Data: FineWeb (CC-MAIN-2021-10, 2021-43, 2022-49, 2023-50, 2024-51, 2025-26), Cosmopedia web_samples_v2, UltraChat 200k (meter calibration), HC3, M4.
+- 410M: LR 1e-4, cosine, 32k tokens per step, 20–40M tokens. 1.4B: AdamW8bit, 20M tokens.
+- Metrics: BPB on pairs, gap, log-ratio; paired bootstrap over questions; noise estimated with separate 2021 dumps and a second seed.
+- Hardware: Colab Pro, A100 / L4. Meter: ~15 minutes of A100 per corpus. One experiment (4–12 points): 10–15 compute units.
+- All notebooks with outputs (`SCORES` lines) and analysis scripts are in this repository: `experiments/` (notebooks) and `analysis/` (scripts).

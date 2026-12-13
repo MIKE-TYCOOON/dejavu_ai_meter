@@ -1,56 +1,56 @@
-# Déjà vu dv7: доза-ответ (смеси web21 + web25) и второй датасет M4 (2026-12-10)
+# Déjà vu dv7: dose-response (mixes of web21 + web25) and the second dataset M4 (2026-12-10)
 
-**Итог в двух строках.** (1) Эффект **повторился на втором датасете**: M4 (это gpt-3.5-turbo весны 2023 на arXiv / WikiHow / Wikipedia, другие домены, чем у HC3) после 100% веба 2025 даёт Δgap +0.020, HC3 даёт +0.022. (2) Gap растёт с долей веба 2025: уже **10% дают сигнал выше шума**, а форма кривой **выпуклая вверх (concave)**, то есть первые проценты ИИ-веба дают непропорционально большой вклад. Оценить по одной точке долю точнее, чем «0 / немного / много», пока нельзя: шум от одного прогона примерно ±0.004.
+**Two-line summary.** (1) The effect **replicated on a second dataset**: M4 (gpt-3.5-turbo from spring 2023 on arXiv / WikiHow / Wikipedia, different domains from HC3) gives Δgap +0.020 after 100% 2025 web, HC3 gives +0.022. (2) The gap grows with the share of 2025 web: already **10% gives a signal above noise**, and the curve is **concave**, i.e. the first percent of AI web contribute disproportionately much. Reading the share from a single point more precisely than "0 / a little / a lot" is not yet possible: single-run noise is about ±0.004.
 
-Файлы: `dv7_dose_response_results.ipynb` (вывод, все SCORES), `analysis/dose.py`, `analysis/dose2.py`, `analysis/dose_out.txt`. Прогон: Pythia-410M, 6 точек по 20M токенов, L4, 04:55–08:47 UTC, ~10 CU.
+Files: `experiments/dv7_dose_response/dv7_dose_response_results.ipynb` (output, all SCORES), `analysis/dose_response_table.py`, `analysis/dose_response_same_dump.py`, `analysis/dose_response_table_output.txt`. Run: Pythia-410M, 6 points of 20M tokens, L4, 04:55–08:47 UTC, ~10 CU.
 
-## Дизайн
-- Каждая точка: дообучение Pythia-410M-deduped с одинаковыми LR, seed и порядком батчей. Меняется только доля **документов** из FineWeb CC-MAIN-2025-26 (веб 2025), остальное берётся из CC-MAIN-2021-10.
-- Точки: 0%, **0% из другого дампа 2021 (CC-MAIN-2021-43)**, это контроль шума «просто другой кусок веба»; 10%, 25%, 50%, 100%.
-- Замеры на 10M и 20M токенов (шаги 305 и 610). HC3 900 пар, M4 900 пар, base модель тоже посчитана (M4 gap у base = 0.317).
-- Contamination M4: доля 13-грамм M4 в данных ≤0.013% во всех трёх источниках. Дословных утечек нет.
+## Design
+- Each point: continued pretraining of Pythia-410M-deduped with the same LR, seed and batch order. Only the share of **documents** from FineWeb CC-MAIN-2025-26 (2025 web) changes; the rest comes from CC-MAIN-2021-10.
+- Points: 0%, **0% from another 2021 dump (CC-MAIN-2021-43)** as the "just another slice of web" noise control; 10%, 25%, 50%, 100%.
+- Measurements at 10M and 20M tokens (steps 305 and 610). HC3 900 pairs, M4 900 pairs; the base model was also measured (M4 gap of base = 0.317).
+- M4 contamination: share of M4 13-grams in the data ≤0.013% in all three sources. No verbatim leaks.
 
-## Результаты (конец обучения, 20M токенов)
+## Results (end of training, 20M tokens)
 
-Δgap = изменение gap(человек − ChatGPT) к точке 0% (тот же дамп 2021). Log-ratio = изменение среднего log(BPB_человек / BPB_ChatGPT). Это та же идея, но мера не зависит от общего уровня loss.
+Δgap = change of gap(human − ChatGPT) relative to the 0% point (same 2021 dump). Log-ratio = change of the mean log(BPB_human / BPB_ChatGPT). Same idea, but the measure does not depend on the overall loss level.
 
-| доля web25 | HC3 Δgap | HC3 log-ratio | M4 Δgap | M4 log-ratio |
+| share of web25 | HC3 Δgap | HC3 log-ratio | M4 Δgap | M4 log-ratio |
 |---|---|---|---|---|
-| 0% (другой дамп 2021, шум) | +0.0003 | — | −0.0019 | — |
+| 0% (other 2021 dump, noise) | +0.0003 | — | −0.0019 | — |
 | 10% | +0.0044 | +0.012 | +0.0062 | +0.012 |
 | 25% | +0.0123 | +0.015 | +0.0115 | +0.014 |
 | 50% | +0.0122 | +0.032 | +0.0133 | +0.030 |
 | 100% | **+0.0221** | **+0.046** | **+0.0187** | **+0.037** |
 
-95% CI по вопросам для каждой точки примерно ±0.0015, все точки 10–100% выше нуля. Но настоящая неопределённость больше, см. оговорки.
+The 95% CI over questions is about ±0.0015 for each point; all points 10–100% are above zero. But the real uncertainty is larger, see the caveats.
 
-**Форма кривой.** При подгонке через ноль корень (√доля) описывает точки в 2.7–14 раз лучше прямой (SSE) во всех четырёх случаях: HC3 и M4, шаги 305 и 610. При 10% набирается 19–37% полного эффекта, при 50% уже 55–82%. Проще говоря, **у модели нет «порога»**: небольшая примесь ИИ-текста уже даёт заметную часть эффекта.
+**Curve shape.** Fitting through zero, a square root (√share) describes the points 2.7–14× better than a line (SSE) in all four cases: HC3 and M4, steps 305 and 610. At 10% the curve reaches 19–37% of the full effect, at 50% already 55–82%. Put simply, **the model has no "threshold"**: a small admixture of AI text already gives a noticeable part of the effect.
 
-**Сравнение с dv5.** У dv5 (40M токенов, веб 2025 на 100%) на 20M токенов было +0.022, здесь +0.022. Совпадает.
+**Comparison with dv5.** dv5 (40M tokens, 100% 2025 web) had +0.022 at 20M tokens; here +0.022. It matches.
 
-## Оговорки (честно)
-1. **Один seed.** Точка 25% выглядит как «неудачный прогон»: у неё весь loss выше (ChatGPT +0.008, человек +0.020 к 0%). Из-за этого её Δgap почти равен точке 50%, а log-ratio лежит ниже ожидаемого. Разброс между прогонами на уровне одной точки примерно ±0.004, это больше, чем CI по вопросам. Поэтому 25% от 50% по одной точке не различить.
-2. **Разложение на Δgpt / Δhuman здесь ненадёжно.** Два дампа 2021 года дают разный общий уровень loss (±0.012 и у ChatGPT, и у человека). Устойчивая мера здесь gap или log-ratio: в них общий уровень сокращается.
-3. M4 human (Wikipedia / arXiv) могла видеть Pythia в The Pile. Это одинаково для всех точек, поэтому сравниваем только Δ.
-4. 410M и 20M токенов. Для 1.4B кривой нет.
+## Caveats (honestly)
+1. **One seed.** The 25% point looks like an "unlucky run": its whole loss is higher (ChatGPT +0.008, human +0.020 relative to 0%). Because of that its Δgap almost equals the 50% point, and its log-ratio lies below expectation. Run-to-run spread at the level of one point is about ±0.004, larger than the CI over questions. So 25% and 50% cannot be told apart from one point each.
+2. **The Δgpt / Δhuman decomposition is unreliable here.** The two 2021 dumps give different overall loss levels (±0.012 for both ChatGPT and human). The robust measure here is the gap or the log-ratio: the overall level cancels out in them.
+3. Pythia may have seen the M4 human texts (Wikipedia / arXiv) in The Pile. This is the same for all points, so we only compare Δ.
+4. 410M and 20M tokens. There is no curve for 1.4B.
 
-## Что это даёт для статьи
-- **Второй датасет снимает вопрос «эффект только на HC3»**: другие домены, другая версия ChatGPT, тот же знак и почти тот же размер.
-- **Доза-ответ:** чем больше доля веба 2025, тем больше gap. Это сильный причинный аргумент. Кривая concave: малые доли ИИ-текста уже важны.
-- Для «аудита доли ИИ-текста» калибровка пока грубая. Чтобы её уточнить, нужны 2 seed на точку, это ещё ~10 CU, или больше токенов на точку.
+## What this gives the paper
+- **The second dataset removes the question "is the effect only on HC3"**: other domains, another ChatGPT version, the same sign and almost the same size.
+- **Dose-response:** the larger the share of 2025 web, the larger the gap. This is a strong causal argument. The curve is concave: small shares of AI text already matter.
+- For an "audit of the AI-text share" the calibration is still coarse. Refining it needs 2 seeds per point (another ~10 CU) or more tokens per point.
 
-## Обновление: seed 1 (A100, 16:28–~17:50 UTC, ~12 CU)
-Тот же дизайн, другой seed (порядок документов и батчей). Δgap к точке 0% того же seed, 20M токенов (`analysis/seeds.py`, `analysis/seeds_out.txt`):
+## Update: seed 1 (A100, 16:28–~17:50 UTC, ~12 CU)
+Same design, another seed (document and batch order). Δgap relative to the 0% point of the same seed, 20M tokens (`analysis/dose_response_two_seeds.py`, `analysis/dose_response_two_seeds_output.txt`):
 
-| доля web25 | HC3 seed0 / seed1 / среднее | M4 seed0 / seed1 / среднее |
+| share of web25 | HC3 seed0 / seed1 / mean | M4 seed0 / seed1 / mean |
 |---|---|---|
-| 0% (другой дамп 2021, шум) | +0.0003 / +0.0046 / +0.0024 | −0.0019 / +0.0047 / +0.0014 |
+| 0% (other 2021 dump, noise) | +0.0003 / +0.0046 / +0.0024 | −0.0019 / +0.0047 / +0.0014 |
 | 10% | +0.0044 / +0.0054 / +0.0049 | +0.0062 / +0.0063 / +0.0063 |
 | 25% | +0.0123 / +0.0173 / +0.0148 | +0.0115 / +0.0120 / +0.0117 |
 | 50% | +0.0122 / +0.0137 / +0.0130 | +0.0133 / +0.0162 / +0.0148 |
 | 100% | +0.0221 / +0.0312 / **+0.0267** | +0.0187 / +0.0239 / **+0.0213** |
 
-- **Повторилось на втором seed:** все точки 10–100% положительные, на обоих датасетах. На M4 кривая монотонная, и корень (√доля) подходит почти идеально (SSE 1.5e-6 против 63e-6 у прямой).
-- На HC3 точка 25% снова выше 50%, и это при другом seed. Значит, дело не в случайности обучения, а, вероятно, в конкретной выборке документов (оба seed берут одни и те же документы).
-- Шум «другой дамп 2021» доходит до 0.005. Это сравнимо с эффектом 10% на HC3, а на M4 эффект 10% чуть выше шума. Итог: **10% на грани, 25% и больше видно уверенно.**
-- **Слепое считывание доли** (калибруем кривую на одном seed, оцениваем точки другого): ошибка до ~2 раз (например, при правде 100% оценки 64–228% на HC3 и 64–152% на M4). То есть шкала грубая: она различает «0 / ~10% / ≥25–50%», но не точнее. Для точности нужно усреднение по seed и больше токенов.
+- **Replicated on the second seed:** all points 10–100% are positive on both datasets. On M4 the curve is monotone and the square root (√share) fits almost perfectly (SSE 1.5e-6 vs 63e-6 for a line).
+- On HC3 the 25% point is again above 50%, with a different seed. So it is not training randomness but probably the specific document sample (both seeds use the same documents).
+- The "other 2021 dump" noise reaches 0.005. This is comparable to the 10% effect on HC3; on M4 the 10% effect is slightly above noise. Bottom line: **10% is borderline, 25% and above is clearly visible.**
+- **Blind reading of the share** (calibrate the curve on one seed, estimate the points of the other): error up to ~2× (e.g. with a true 100%, estimates of 64–228% on HC3 and 64–152% on M4). So the scale is coarse: it separates "0 / ~10% / ≥25–50%", but not more finely. Precision needs averaging over seeds and more tokens.

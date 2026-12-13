@@ -1,9 +1,9 @@
-# Déjà vu dv6: масштаб на Pythia-1.4B (2026-12-10)
+# Déjà vu dv6: scale to Pythia-1.4B (2026-12-10)
 
-Дизайн как в dv5 (410M), но Pythia-1.4B-deduped, 4 ветки × 20M токенов, L4, AdamW8bit, LR 2e-4/3. Две части: dv6_scale (base, web21a, web21b) и dv6b_resume (web25, synth), одинаковые данные и seed.
-Contamination: доля 13-грамм HC3 в данных ≤0.06% во всех ветках, web25 не грязнее 2021.
+Design as in dv5 (410M), but Pythia-1.4B-deduped, 4 arms × 20M tokens, L4, AdamW8bit, LR 2e-4/3. Two parts: dv6a (base, web21a, web21b) and dv6b (web25, synth), same data and seed.
+Contamination: share of HC3 13-grams in the data ≤0.06% in all arms; web25 is not dirtier than 2021.
 
-| ветка | HC3 human BPB | HC3 ChatGPT BPB | gap (h−gpt) |
+| arm | HC3 human BPB | HC3 ChatGPT BPB | gap (h−gpt) |
 |---|---|---|---|
 | base | 0.8525 | 0.4727 | +0.380 |
 | web21a | 0.8708 | 0.5027 | +0.368 |
@@ -11,24 +11,26 @@ Contamination: доля 13-грамм HC3 в данных ≤0.06% во всех
 | web25 | 0.8790 | 0.4778 | +0.401 |
 | synth | 1.0016 | 0.4753 | +0.526 |
 
-Сравнение со средним двух веток 2021 (paired bootstrap по 900 вопросам, 95% CI):
-- шум web21a−web21b: −0.008 [−0.009, −0.006]
-- web25: Δgap +0.029 [+0.028, +0.031]; ChatGPT −0.024 [−0.025, −0.023]; человек +0.006 [+0.004, +0.007]
-- synth: Δgap +0.154 [+0.149, +0.159]; ChatGPT −0.026; человек +0.128 [+0.123, +0.133]
+Compared with the mean of the two 2021 arms (paired bootstrap over 900 questions, 95% CI):
+- noise web21a−web21b: −0.008 [−0.009, −0.006]
+- web25: Δgap +0.029 [+0.028, +0.031]; ChatGPT −0.024 [−0.025, −0.023]; human +0.006 [+0.004, +0.007]
+- synth: Δgap +0.154 [+0.149, +0.159]; ChatGPT −0.026; human +0.128 [+0.123, +0.133]
 
-Сравнение с 410M (dv5): web25 Δgap +0.030 (ChatGPT −0.024, человек ~0) → 1.4B повторяет почти 1:1. synth: у 410M человек +0.176, у 1.4B +0.128 (отчуждение от человека чуть слабее у большей модели, но ChatGPT здесь тоже легче на −0.026).
-Код: gap human−AI на коде во всех ветках одинаковый (эффекта нет), как в dv5.
-Стоимость ≈ 7 ч L4 ≈ 14–15 CU. Файлы (в `experiments/dv6_scale_1.4B/`): dv6a_base_web21ab_results.ipynb, dv6b_web25_synth_results.ipynb, dv6c_seed1_results.ipynb, analyze_dv6.py, dv6_summary.csv.
+Compared with 410M (dv5): web25 Δgap +0.030 (ChatGPT −0.024, human ~0) → 1.4B reproduces it almost 1:1. synth: human +0.176 at 410M, +0.128 at 1.4B (estrangement from human text is a bit weaker in the larger model, but ChatGPT also gets easier here, −0.026).
+Code: the human−AI gap on code is the same in all arms (no effect), as in dv5.
+Cost ≈ 7 h L4 ≈ 14–15 CU. Files (in `experiments/dv6_scale_1_4b/`): dv6a_base_web21a_web21b_results.ipynb, dv6b_web25_synth_results.ipynb, dv6c_seed1_results.ipynb, analyze_dv6.py, dv6_summary.csv.
 
-## Второй seed (dv6c, 2026-12-10, A100)
-Seed 1 + другие шарды тех же датасетов (004_00020-29 / train-00020-29), ветки web21a_s1, web25_s1, synth_s1, 20M токенов.
-| ветка | human | ChatGPT | gap |
+## Second seed (dv6c, 2026-12-10, A100)
+Seed 1 + other shards of the same datasets (004_00020-29 / train-00020-29), arms web21a_s1, web25_s1, synth_s1, 20M tokens.
+
+| arm | human | ChatGPT | gap |
 |---|---|---|---|
 | web21a_s1 | 0.8687 | 0.5002 | +0.3685 |
 | web25_s1 | 0.8784 | 0.4755 | +0.4029 |
 | synth_s1 | 0.9913 | 0.4787 | +0.5126 |
-- web21a seed1 vs seed0: +0.0004 [−0.0012, +0.0019] (seed и шарды почти не дают шума)
-- web25_s1 vs web21a_s1: Δgap +0.034 [0.033, 0.036]; ChatGPT −0.025; человек +0.010
-- synth_s1 vs web21a_s1: Δgap +0.144 [0.139, 0.149]; человек +0.123; ChatGPT −0.021
-- Против среднего трёх веток web21: web25 seed0 +0.030, seed1 +0.032; synth +0.156 / +0.142.
-Вывод: оба эффекта воспроизводятся на втором seed и других кусках данных.
+
+- web21a seed1 vs seed0: +0.0004 [−0.0012, +0.0019] (seed and shards add almost no noise)
+- web25_s1 vs web21a_s1: Δgap +0.034 [0.033, 0.036]; ChatGPT −0.025; human +0.010
+- synth_s1 vs web21a_s1: Δgap +0.144 [0.139, 0.149]; human +0.123; ChatGPT −0.021
+- Against the mean of the three web21 arms: web25 seed0 +0.030, seed1 +0.032; synth +0.156 / +0.142.
+Conclusion: both effects replicate on the second seed and on other slices of data.

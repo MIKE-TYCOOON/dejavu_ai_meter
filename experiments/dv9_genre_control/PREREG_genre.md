@@ -1,39 +1,39 @@
-# PREREG: контроль жанра для déjà vu (dv9 genre control)
-Записано 2026-12-13 ~13:50 UTC, ДО запуска и до любых замеров.
+# PREREG: genre control for déjà vu (dv9 genre control)
+Written 2026-12-13 ~13:50 UTC, BEFORE the run and before any measurement.
 
-## Вопрос рецензента
-web25 (CC-MAIN-2025-26) делает ChatGPT-тексты «легче» для модели (gap human−ChatGPT растёт на ~+0.025 бит/байт).
-Может, причина не ИИ-авторство, а жанр/тема: в вебе 2025 больше туториалов, объясняющих статей и т.п.?
+## The reviewer's question
+web25 (CC-MAIN-2025-26) makes ChatGPT texts "easier" for the model (the human−ChatGPT gap grows by ~+0.025 bits/byte).
+Maybe the cause is not AI authorship but genre/topic: the 2025 web has more tutorials, explanatory articles, etc.?
 
-## Дизайн
-- Метки жанра: WebOrganizer (Wettig et al. 2025, arXiv 2502.10341), два классификатора gte-base:
-  FormatClassifier (24 формата: Tutorial, Knowledge Article, ...) и TopicClassifier (24 темы).
-  Вход `url\n\ntext`, обрезка до 512 токенов, argmax-метка. Каждой странице = клетка (topic × format), 576 клеток.
-- Пулы: web21 = CC-MAIN-2021-10 (те же шарды, что dv7/dv8), web25 = CC-MAIN-2025-26 (те же шарды, что dv7 mix100), по ~60M токенов (3× от нужного).
-  Целевое распределение каждого года = доля ТОКЕНОВ по клеткам в первых 20M токенах пула (ровно данные прежних веток web21/web25).
-- Ветки (Pythia-410M-deduped, рецепт dv7/dv8 без изменений: 20M токенов, SEQ 1024, MB 8, ACC 4, LR 1e-4, cosine, оценка на 305/610 шагах):
-  - `rw21_s0`, `rw21_s1`: страницы web21, перевыбранные так, чтобы состав по клеткам = как у web25 (главная ветка).
-  - `rw25_s0`, `rw25_s1`: обратная проверка: страницы web25, перевыбранные под состав web21.
-  - seed = и порядок данных при обучении, и случайный выбор страниц внутри клеток.
-- Выбор страниц: квота токенов на клетку = доля цели × 20M; внутри клетки страницы берутся в случайном порядке; если клетка в пуле кончилась, недобор раздаётся остальным клеткам пропорционально. Печатается TV-расстояние (total variation) состава до/после по format, topic и клеткам, и доля недобора.
-- Контроли берутся из прежних прогонов (тот же рецепт, тот же код оценки):
-  web21 = dv7 mix000 s0/s1, dv7 mix000b s0/s1, dv8 cal000 s0/s1 (6 запусков); web25 = dv7 mix100 s0/s1 (2 запуска).
-- Метрика: gap = средний по парам BPB(human) − BPB(ChatGPT), на HC3 (900 пар) и M4 (900 пар), шаг 610.
+## Design
+- Genre labels: WebOrganizer (Wettig et al. 2025, arXiv 2502.10341), two gte-base classifiers:
+  FormatClassifier (24 formats: Tutorial, Knowledge Article, ...) and TopicClassifier (24 topics).
+  Input `url\n\ntext`, truncated to 512 tokens, argmax label. Each page = one cell (topic × format), 576 cells.
+- Pools: web21 = CC-MAIN-2021-10 (same shards as dv7/dv8), web25 = CC-MAIN-2025-26 (same shards as dv7 mix100), ~60M tokens each (3× what is needed).
+  Target distribution of each year = share of TOKENS per cell in the first 20M tokens of the pool (exactly the data of the earlier web21/web25 arms).
+- Arms (Pythia-410M-deduped, dv7/dv8 recipe unchanged: 20M tokens, SEQ 1024, MB 8, ACC 4, LR 1e-4, cosine, eval at steps 305/610):
+  - `rw21_s0`, `rw21_s1`: web21 pages resampled so that the cell mix = that of web25 (main arm).
+  - `rw25_s0`, `rw25_s1`: reverse check: web25 pages resampled to the web21 mix.
+  - seed = both the training data order and the random choice of pages within cells.
+- Page selection: token quota per cell = target share × 20M; within a cell pages are taken in random order; if a cell runs out in the pool, the shortfall is distributed to the other cells proportionally. The TV distance (total variation) of the mix before/after is printed for format, topic and cells, plus the shortfall share.
+- Controls come from earlier runs (same recipe, same eval code):
+  web21 = dv7 mix000 s0/s1, dv7 mix000b s0/s1, dv8 cal000 s0/s1 (6 runs); web25 = dv7 mix100 s0/s1 (2 runs).
+- Metric: gap = mean over pairs of BPB(human) − BPB(ChatGPT), on HC3 (900 pairs) and M4 (900 pairs), step 610.
 
-## Анализ (заранее)
-E = G(web25) − G(web21) (средние по запускам). Для перевзвешенных веток (среднее по 2 seed):
-- доля жанра R21 = (G(rw21) − G(web21)) / E — сколько эффекта web25 даёт один только жанровый состав;
-- удержание R25 = (G(rw25) − G(web21)) / E — сколько эффекта остаётся у web25 с составом 2021.
-CI: бутстрап по парам текстов (10 000), плюс разброс между запусками контроля (SD 6 web21-запусков) добавляется к ошибке.
-Считать для HC3 и M4 отдельно.
+## Analysis (fixed in advance)
+E = G(web25) − G(web21) (means over runs). For the reweighted arms (mean over 2 seeds):
+- genre share R21 = (G(rw21) − G(web21)) / E: how much of the web25 effect the genre mix alone produces;
+- retention R25 = (G(rw25) − G(web21)) / E: how much of the effect web25 keeps with the 2021 mix.
+CI: bootstrap over text pairs (10,000), plus the run-to-run spread of the control (SD of the 6 web21 runs) added to the error.
+Computed for HC3 and M4 separately.
 
-## Критерий (заранее)
-- «Эффект НЕ про жанр» (поддержка déjà vu): R21 ≤ 0.33 И R25 ≥ 0.67 на обоих датасетах.
-- «Эффект в основном жанр»: R21 ≥ 0.67 ИЛИ R25 ≤ 0.33 на обоих.
-- Иначе «частично»: в статье честно пишем долю жанра (R21) с CI.
-Проверка качества перевзвешивания: TV по format и topic после выбора ≤ 0.03, иначе результат помечается как неполный контроль.
+## Criterion (fixed in advance)
+- "The effect is NOT about genre" (supports déjà vu): R21 ≤ 0.33 AND R25 ≥ 0.67 on both datasets.
+- "The effect is mostly genre": R21 ≥ 0.67 OR R25 ≤ 0.33 on both.
+- Otherwise "partial": the paper honestly reports the genre share (R21) with its CI.
+Reweighting quality check: TV for format and topic after selection ≤ 0.03, otherwise the result is marked as an incomplete control.
 
-## Оговорки
-- Классификаторы WebOrganizer обучены на разметке Llama 3.1, ИИ-текст в вебе 2025 они могут относить к «Tutorial/Knowledge Article» — это нормально: контроль ровно и спрашивает «а если бы 2021 был такого же жанра».
-- Жанр ≠ всё (длина страниц, стиль внутри жанра). Средняя длина страницы печатается для всех веток.
-- Контроли из прошлых прогонов (другая сессия Colab); прошлый разброс web21 между прогонами SD ≈ 0.003.
+## Caveats
+- The WebOrganizer classifiers were trained on Llama 3.1 annotations and may assign AI text in the 2025 web to "Tutorial/Knowledge Article". That is fine: the control asks exactly "what if 2021 had the same genre mix".
+- Genre is not everything (page length, style within a genre). Mean page length is printed for all arms.
+- Controls come from earlier runs (a different Colab session); the earlier run-to-run spread of web21 is SD ≈ 0.003.

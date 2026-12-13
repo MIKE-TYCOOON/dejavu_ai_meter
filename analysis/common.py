@@ -20,7 +20,7 @@ def load(files):
   return S
 # scores of dv5 (410M) and dv6 (1.4B) runs, parsed from the result notebooks
 M={'410M':load([find_nb('dv5_continued_pretrain_results.ipynb')]),
-   '1.4B':load([find_nb('dv6a_base_web21ab_results.ipynb'),find_nb('dv6b_web25_synth_results.ipynb')])}
+   '1.4B':load([find_nb('dv6a_base_web21a_web21b_results.ipynb'),find_nb('dv6b_web25_synth_results.ipynb')])}
 SRC=np.repeat(['open_qa','wiki_csai','reddit_eli5'],300)
 def auc(neg,pos):
   s=np.r_[neg,pos]; r=rankdata(s); n1=len(pos); n0=len(neg)
