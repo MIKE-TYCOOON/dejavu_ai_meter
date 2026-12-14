@@ -1,0 +1,34 @@
+arms in dv11: ['cal000_s0', 'cal000_s2', 'xl05_s0', 'xl05_s2', 'xl15_s0', 'xl15_s2']
+calibration Δgap (mean of 3 seeds): 1%:+0.0086 3%:+0.0121 10%:+0.0210 30%:+0.0391
+
+== 1. held-out BPB (manipulation check) and base reproducibility
+  cal000_s0: llama 0.6764 | ultrachat 0.7232 | gap HC3 0.3920 M4 0.3482
+  xl05_s0: llama 0.5998 | ultrachat 0.7021 | gap HC3 0.4134 M4 0.3640
+  xl15_s0: llama 0.5351 | ultrachat 0.6631 | gap HC3 0.4177 M4 0.3667
+  base s0: fresh gap 0.3701 vs old 0.3696 (diff +0.0005)
+  cal000_s2: llama 0.6779 | ultrachat 0.7252 | gap HC3 0.3874 M4 0.3415
+  xl05_s2: llama 0.5561 | ultrachat 0.6678 | gap HC3 0.4118 M4 0.3593
+  xl15_s2: llama 0.5285 | ultrachat 0.6611 | gap HC3 0.4173 M4 0.3664
+  base s2: fresh gap 0.3644 vs old 0.3695 (diff -0.0051)
+  xl05: ΔBPB vs fresh base  llama -0.0992  ultrachat -0.0392  (per seed llama [-0.0766, -0.1218])
+  xl15: ΔBPB vs fresh base  llama -0.1453  ultrachat -0.0621  (per seed llama [-0.1413, -0.1494])
+
+== 2. AI-meter on Llama-3-70B-Instruct text (true share by tokens)
+ base = fresh cal000  [PRIMARY]
+  xl05 TRUE  5% seeds [0, 2] Δgap +0.0198 -> est   8.8% [80%:  5.2,12.9] [95%,σ.0035:  2.7,16.3] k=1.77 per-seed [7.7, 10.1]
+  xl15 TRUE 15% seeds [0, 2] Δgap +0.0248 -> est  13.3% [80%:  9.3,17.6] [95%,σ.0035:  6.2,21.9] k=0.89 per-seed [10.9, 15.9]
+   by dataset: xl05 ΔHC3 +0.0229 | xl15 ΔHC3 +0.0278  (ChatGPT calib HC3: 3% +0.0126, 10% +0.0225)
+   by dataset: xl05 ΔM4 +0.0168 | xl15 ΔM4 +0.0217  (ChatGPT calib M4: 3% +0.0117, 10% +0.0195)
+ base = old cal000  [secondary]
+  xl05 TRUE  5% seeds [0, 2] Δgap +0.0175 -> est   6.8% [80%:  4.2,10.1] [95%,σ.0035:  2.5,12.3] k=1.35 per-seed [8.1, 5.5]
+  xl15 TRUE 15% seeds [0, 2] Δgap +0.0224 -> est  11.2% [80%:  8.2,14.3] [95%,σ.0035:  5.7,17.3] k=0.75 per-seed [11.3, 11.1]
+   by dataset: xl05 ΔHC3 +0.0201 | xl15 ΔHC3 +0.0251  (ChatGPT calib HC3: 3% +0.0126, 10% +0.0225)
+   by dataset: xl05 ΔM4 +0.0149 | xl15 ΔM4 +0.0198  (ChatGPT calib M4: 3% +0.0117, 10% +0.0195)
+
+== 3. verdict (PREREG_cross_generator.md, primary = fresh base)
+  xl05: true 5% -> est 8.8% [80%: 5.2,12.9] | k = est/true = 1.77 | symmetric error factor max(k,1/k) = 1.77
+  xl15: true 15% -> est 13.3% [80%: 9.3,17.6] | k = est/true = 0.89 | symmetric error factor max(k,1/k) = 1.13
+  symmetric error factor over both mixes: arithmetic mean 1.45, geometric mean 1.41
+  pre-registered rule: both true shares inside 80%: False | mean of raw ratios k = 1.33
+  verdict: INCONCLUSIVE
+  note: the mean of raw ratios lets over- and under-estimation cancel; report the two mixes separately and the symmetric factor instead.

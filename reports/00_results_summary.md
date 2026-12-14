@@ -237,7 +237,7 @@ The most obvious competitor of the meter: count the frequency of "AI words" and 
 
 ## 9. Caveats (honestly)
 
-- **Meter units** are "ChatGPT-3.5 equivalent (UltraChat)", not a literal share of any AI text. The meter may see texts of other models and human-edited AI text more weakly or more strongly. Not tested.
+- **Meter units** are "ChatGPT-3.5 equivalent (UltraChat)", not a literal share of any AI text. Later test on another generator (dv11, Llama-3-70B-Instruct, see `experiments/dv11_cross_generator/RESULT_cross_generator.md`): hidden 5% / 15% → 8.8% / 13.3%, symmetric error factor 1.77 / 1.13 (geometric mean 1.41), pre-registered verdict inconclusive. The meter may see texts of other models and human-edited AI text more weakly or more strongly. Not tested.
 - **Single-run noise is large.** Seed 1 systematically gives a smaller Δgap than seed 0 (at 30%: 0.034 vs 0.042). Single-seed estimates for dumps disagree (2024: 13.3% vs 4.4%). A number for one corpus needs ≥2 seeds. The 2025 point is still on one seed.
 - **Web from different years also differs in topics**, not only in AI text. The 2022 ≈ 0 control shows this contribution is small, but does not rule it out completely.
 - **Scale:** 410M and 1.4B models, 20–40M tokens of continued pretraining. No dose-response and no meter for 1.4B.

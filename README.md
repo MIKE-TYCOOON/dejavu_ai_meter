@@ -32,12 +32,13 @@ All runs were done on Google Colab Pro (A100 / L4), ~10–15 compute units per e
 | AI-meter, blind test | hidden 2 / 5 / 15 / 20% ChatGPT text → estimated 1.8 / 6.0 / 17.5 / 20.7% (3 seeds), all inside 80% intervals |
 | AI-meter on Common Crawl | 2022: 0.2%, 2023: 1.9%, 2024: 9.0% [6.5, 12.0], 2025: 12.4% [9.8, 15.6] (3 seeds) |
 | vs. Binoculars detector | Binoculars (corrected share of documents): 2022 ≈ 0, 2023 3.5–4.3%, 2024 6.6–9.1%, 2025 7.7–11.3%. Consistent with the meter |
+| Other generator (Llama-3-70B) | hidden 5% / 15% Llama-3-70B-Instruct text → estimated 8.8% / 13.3%; symmetric error factor 1.77 / 1.13 (geometric mean 1.41). Pre-registered verdict: inconclusive (5% just outside its 80% interval) |
 | Genre control | Reweighting 2021 web to the 2025 topic×format mix does not reproduce the effect (R21 = −0.19 HC3 / −0.09 M4); 2025 web with the 2021 mix keeps 70–78% of it |
 | Boundary case: agent code | 30% agent-written code in training: Δgap −0.005 [−0.016, +0.005] → no effect on code (pre-registered NO-GO) |
 
 ## Experiments
 
-Folder names: **dv = déjà vu experiment N** (dv1 … dv10, in the order they were run). dv1–dv4 are an early correlational pilot
+Folder names: **dv = déjà vu experiment N** (dv1 … dv11, in the order they were run). dv1–dv4 are an early correlational pilot
 with existing pretrained models; it was noisy and led to the causal design used from dv5 on.
 
 | Folder | What was tested | Main result | Key files |
@@ -51,6 +52,7 @@ with existing pretrained models; it was noisy and led to the causal design used 
 | `experiments/dv9_genre_control/` | Is the effect just a genre/topic shift? (WebOrganizer classifiers, reweighting) | Pre-registered verdict "not genre" met | `PREREG_genre.md`, `RESULT_genre.md`, `dv9_genre_control_results.ipynb` |
 | `experiments/agent_code_boundary_case/` | Boundary case: does agent-written code in training make agent code easier? | Pre-registered NO-GO: no effect on code. Shows where déjà vu does not appear | `PREREG_agent_code.md`, `RESULT_agent_code.md`, `agent_code_results.ipynb` |
 | `experiments/dv10_ai_text_filter_pilot/` | Pilot: remove the 25% most "AI-like" web25 pages (our scorer vs a detector) | **Running, no results yet.** Notebook without outputs | `PREREG_filter.md`, `dv10_filter_pilot.ipynb`, `analyze_filter.py` |
+| `experiments/dv11_cross_generator/` | Does the meter (calibrated on ChatGPT text) work on text of another model? 5% and 15% Llama-3-70B-Instruct answers mixed into 2021 web, seeds 0 and 2 | Effect has the same sign; meter error within ~1.8× (over-estimates 5%, slightly under-estimates 15%). Pre-registered verdict: inconclusive | `PREREG_cross_generator.md`, `RESULT_cross_generator.md`, `dv11_cross_generator_results.ipynb`, `analyze_cross_generator.py` |
 | `analysis/` | Applications on saved per-text BPB: detector drift, audit, preference bias, dose-response and meter tables | e.g. at FPR 1% web25 raises detector TPR by 9–12 pp; on "tie" pairs web25 prefers ChatGPT 70–82% vs 52–57% for the control | `*.py` with matching `*_output.txt` |
 | `paper/` | Figures for the paper | | `figs/dose_response.pdf`, `figs/meter.pdf`, `make_figs.py` |
 | `reports/` | Write-ups per experiment | `00_results_summary.md` is the full summary | |
@@ -79,6 +81,7 @@ python detector_eval.py; python corpus_audit.py; python preference_bias.py
 cd ../experiments/dv8_ai_meter && python analyze_three_seeds_binoculars.py dv8_ai_meter_seed2_binoculars_results.ipynb
 cd ../dv9_genre_control && python analyze_genre.py dv9_genre_control_results.ipynb
 cd ../m4_second_dataset && python analyze_m4_vs_two_controls.py ../dv7_dose_response/dv7_dose_response_results.ipynb
+cd ../dv11_cross_generator && python analyze_cross_generator.py dv11_cross_generator_results.ipynb
 cd ../../paper && python make_figs.py
 ```
 
@@ -94,6 +97,6 @@ The newer notebooks (dv8 seed 2, dv9, dv10) stop on purpose if they get a T4 (to
 ## Notes and limitations
 
 - Meter units are "ChatGPT-3.5-equivalent share" (calibrated on UltraChat gpt-3.5 answers), not a literal share of any AI text.
-  Texts of other generators may move the meter differently (not tested yet).
+  On Llama-3-70B-Instruct text the meter errs by up to ~1.8× (dv11), so for other generators read estimates as approximate.
 - Models are small (410M–1.4B) and continued pretraining is short (20–40M tokens).
 - No file in this repository is larger than 5 MB.
