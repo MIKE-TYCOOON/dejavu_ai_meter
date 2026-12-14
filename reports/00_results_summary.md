@@ -111,7 +111,7 @@ We mixed the 2021 and 2025 web in shares 0 / 10 / 25 / 50 / 100% (by documents).
 | 100% | +0.0221 / +0.0312 / **+0.0267** | +0.0187 / +0.0239 / **+0.0213** |
 
 - All points 10–100% are positive on both seeds and both datasets.
-- **Concave shape:** a √share fit describes the points 2.7–14× better than a line (by SSE). On M4 √share fits almost perfectly (SSE 1.5e-6 vs 63e-6 for a line). At 10% the curve reaches 19–37% of the full effect, at 50% already 55–82%. **There is no threshold**: even a small admixture of AI web already shifts the model.
+- **Concave shape:** on the mean of the two seeds, a √share fit has a squared error 1.8× lower than a line on HC3 and ~40× lower on M4 (single-seed fits in report 05 gave 2.7–14×). On M4 √share fits almost perfectly (SSE 1.5e-6 vs 63e-6 for a line). At 10% the curve reaches 18% (HC3) and 30% (M4) of the full effect on the two-seed mean. **There is no threshold**: even a small admixture of AI web already shifts the model.
 - Sensitivity: 10% is borderline with noise, ≥25% is clearly visible.
 
 ---

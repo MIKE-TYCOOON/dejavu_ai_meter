@@ -28,7 +28,7 @@ All runs were done on Google Colab Pro (A100 / L4), ~10–15 compute units per e
 | Déjà vu effect | `web25` vs `web21`: Δgap **+0.030** [0.028, 0.033] (410M, HC3); noise between two 2021 dumps ≤ 0.007 |
 | Replication | Pythia-1.4B: +0.029 (seed 0), +0.034 (seed 1); second dataset M4: +0.020 [0.018, 0.021] |
 | Mechanism | `web25`: ChatGPT text gets easier (ΔBPB −0.024), human text almost unchanged (+0.006). `synth` is different: human text gets much harder (+0.18 at 410M) |
-| Dose-response | mixing 2021/2025 web at 0/10/25/50/100%: monotone, concave (√-shape fits 2.7–14× better than a line), 2 seeds × 2 datasets |
+| Dose-response | mixing 2021/2025 web at 0/10/25/50/100%: monotone, concave (√-shape fit: squared error 1.8× lower than a line on HC3, ~40× on M4), 2 seeds × 2 datasets |
 | AI-meter, blind test | hidden 2 / 5 / 15 / 20% ChatGPT text → estimated 1.8 / 6.0 / 17.5 / 20.7% (3 seeds), all inside 80% intervals |
 | AI-meter on Common Crawl | 2022: 0.2%, 2023: 1.9%, 2024: 9.0% [6.5, 12.0], 2025: 12.4% [9.8, 15.6] (3 seeds) |
 | vs. Binoculars detector | Binoculars (corrected share of documents): 2022 ≈ 0, 2023 3.5–4.3%, 2024 6.6–9.1%, 2025 7.7–11.3%. Consistent with the meter |
